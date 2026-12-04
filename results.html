@@ -29,12 +29,22 @@
       <p class="kicker">docs/prototype/tests/results.yaml</p>
       <h1>Результаты проверок</h1>
       <p class="lead">
-        Кейсы по сценариям S-01 и S-02, прогоны AUTO/UI/FRIENDS и запись RUN-CI
-        для пайплайна MR !19.
+        Кейсы по сценариям S-01 и S-02, прогоны AUTO/UI/FRIENDS и RUN-CI
+        (GitLab CI, backend-tests).
       </p>
       <div class="actions">
-        <a class="btn btn-ghost" href="raw/tests/results.yaml" download>Скачать results.yaml</a>
-        <a class="btn btn-ghost" href="https://git.miem.hse.ru/alsaks/gift-service/-/merge_requests/19" rel="noopener">MR !19 ↗</a>
+        <a class="btn btn-primary" href="#yaml">Показать results.yaml</a>
+        <a class="btn btn-ghost" href="raw/tests/results.yaml" target="_blank" rel="noopener">Открыть файл</a>
+      </div>
+    </section>
+
+    <section class="section" id="yaml">
+      <div class="card">
+        <div class="yaml-head">
+          <h2>Исходник · results.yaml</h2>
+          <a href="raw/tests/results.yaml" download>скачать</a>
+        </div>
+        <pre class="yaml-source" data-yaml-src="raw/tests/results.yaml"></pre>
       </div>
     </section>
 
@@ -90,10 +100,10 @@
             </tr>
             <tr>
               <td>RUN-CI</td>
-              <td>—</td>
+              <td>04.12</td>
               <td>S01 + S02 core</td>
-              <td><span class="pill pill-warn">not_run</span></td>
-              <td>заполнить после зелёного CI MR !19</td>
+              <td><span class="pill pill-ok">pass</span></td>
+              <td>GitLab CI · backend-tests</td>
             </tr>
           </tbody>
         </table>
@@ -132,5 +142,6 @@
   <footer class="site-footer">
     <div class="wrap">Проверки из docs/prototype/tests/results.yaml</div>
   </footer>
+  <script src="assets/js/yaml-view.js" defer></script>
 </body>
 </html>

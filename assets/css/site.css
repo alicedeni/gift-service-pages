@@ -158,6 +158,18 @@ pre code { background: transparent; color: inherit; padding: 0; }
   margin: 12px 0 0; padding: 12px 14px; border-radius: 12px;
   background: var(--accent-soft); color: var(--accent); font-size: 14px;
 }
+.yaml-source {
+  margin-top: 12px;
+  white-space: pre;
+  tab-size: 2;
+  max-height: none;
+  overflow: visible;
+}
+.yaml-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 8px; margin-bottom: 0;
+}
+.yaml-head h2 { margin: 0; }
 @media (max-width: 640px) {
   .hero { padding-top: 28px; }
   .card { padding: 16px; }

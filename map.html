@@ -30,8 +30,19 @@
         сценарии S-01 / S-02, stories с Moscow и объём задач.
       </p>
       <div class="actions">
-        <a class="btn btn-ghost" href="raw/usm.yaml" download>Скачать usm.yaml</a>
-        <a class="btn btn-primary" href="defense.html">Сценарий показа</a>
+        <a class="btn btn-primary" href="#yaml">Показать usm.yaml</a>
+        <a class="btn btn-ghost" href="raw/usm.yaml" target="_blank" rel="noopener">Открыть файл</a>
+        <a class="btn btn-ghost" href="defense.html">Сценарий показа</a>
+      </div>
+    </section>
+
+    <section class="section" id="yaml">
+      <div class="card">
+        <div class="yaml-head">
+          <h2>Исходник · usm.yaml</h2>
+          <a href="raw/usm.yaml" download>скачать</a>
+        </div>
+        <pre class="yaml-source" data-yaml-src="raw/usm.yaml"></pre>
       </div>
     </section>
 
@@ -107,5 +118,6 @@
   <footer class="site-footer">
     <div class="wrap">Карта из docs/prototype/usm.yaml</div>
   </footer>
+  <script src="assets/js/yaml-view.js" defer></script>
 </body>
 </html>

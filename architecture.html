@@ -39,10 +39,22 @@
         Очередь — таблица <code>background_jobs</code> в PostgreSQL. Внешняя LLM — GigaChat.
       </p>
       <div class="actions">
+        <a class="btn btn-primary" href="#yaml">Показать path.yaml</a>
         <a class="btn btn-ghost" href="raw/architecture/workspace.dsl" download>workspace.dsl</a>
-        <a class="btn btn-ghost" href="raw/architecture/path.yaml" download>path.yaml</a>
+        <a class="btn btn-ghost" href="raw/architecture/path.yaml" target="_blank" rel="noopener">path.yaml</a>
         <a class="btn btn-ghost" href="raw/architecture/deployment.mmd" download>deployment.mmd</a>
         <a class="btn btn-ghost" href="raw/c4.md" download>c4.md</a>
+      </div>
+    </section>
+
+    <section class="section" id="yaml">
+      <div class="card">
+        <div class="yaml-head">
+          <h2>Исходник · path.yaml</h2>
+          <a href="raw/architecture/path.yaml" download>скачать</a>
+        </div>
+        <p class="muted">Критический путь S-02 — тот же файл, что в таблице ниже.</p>
+        <pre class="yaml-source" data-yaml-src="raw/architecture/path.yaml"></pre>
       </div>
     </section>
 
@@ -244,5 +256,6 @@ flowchart TB
   <footer class="site-footer">
     <div class="wrap">Схемы из docs/prototype/c4.md и architecture/</div>
   </footer>
+  <script src="assets/js/yaml-view.js" defer></script>
 </body>
 </html>

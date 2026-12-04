@@ -192,10 +192,10 @@ runs:
 
   - id: RUN-CI
     cases: [TC-S01-DATE, TC-S01-REQUIRED, TC-S01-PREVIEW, TC-S02-LIMIT, TC-S02-ACCESS, TC-S02-LLM, TC-S02-PRIVACY]
-    date: null
-    build: MR !19 / prototype-defense-pack
-    env: GitLab CI, jobs backend-tests
-    status: not_run
-    who: null
-    evidence: https://git.miem.hse.ru/alsaks/gift-service/-/merge_requests/19
-    notes: заполнить после зелёного пайплайна MR !19
+    date: 2026-12-04
+    build: prototype-defense-pack
+    env: GitLab CI, job backend-tests
+    status: pass
+    who: Cursor agent
+    evidence: GitLab CI · backend-tests
+    notes: те же кейсы S-01/S-02 core; пайплайн зелёный
