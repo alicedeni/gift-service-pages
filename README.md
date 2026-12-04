@@ -1,32 +1,21 @@
 # gift-service-pages
 
-Статический сайт для GitHub Pages по материалам защиты прототипа
-**gift-service** («Презентик»).
+Статический сайт материалов защиты прототипа gift-service («Презентик»).
 
-Репозиторий: [alicedeni/gift-service-pages](https://github.com/alicedeni/gift-service-pages).
+Репозиторий: https://github.com/alicedeni/gift-service-pages
 
-## Как запустить локально
-
-Из корня этой папки (`gift-service-pages`):
+## Локально
 
 ```bash
+cd gift-service-pages
 npx --yes serve .
 ```
 
-Либо просто откройте `index.html` в браузере
+Или `python -m http.server 3457` → http://127.0.0.1:3457/
 
-### Страницы
+## GitHub Pages
 
-| URL | Содержание |
-| --- | --- |
-| `/` / `index.html` | Обзор, запуск стенда, учётки |
-| `/defense.html` | Сценарий показа S-02 |
-| `/architecture.html` | C4, path, deployment (Mermaid) |
-| `/map.html` | Карта сценариев |
-| `/results.html` | Прогоны проверок |
-| `/screens.html` | Скрины основного сценария |
+После push в `main`: Settings → Pages → branch `main` / `/`.
+https://alicedeni.github.io/gift-service-pages/
 
-## Источник материалов
-
-Снято с `docs/prototype/` ветки `prototype-defense-pack` репозитория
-[alsaks/gift-service](https://git.miem.hse.ru/alsaks/gift-service).
+Источник: `docs/prototype/` в alsaks/gift-service.

@@ -1,24 +1,25 @@
-%% Развёртывание локального прототипа (docker compose из корня репозитория)
-%% Точка входа пользователя: http://localhost:8020
-%% Production без демопосева: compose.production.yaml, см. deploy/production.md
+C4Deployment
+title C4 Deployment — локальный стенд «Презентик»
+accTitle: Развёртывание локального прототипа «Презентик»
+accDescr: Браузер на хосте подключается к API по HTTP. В Docker Compose работают приложение, воркер, PostgreSQL, миграции и резервное копирование. API и воркер обращаются к внешнему GigaChat по HTTPS.
 
-flowchart TB
-  subgraph host["Хост разработчика / стенд показа"]
-    browser["Браузер преподавателя"]
+Deployment_Node(host, "Хост стенда", "macOS · Docker Desktop") {
+    Container(browser, "Веб-клиент", "React · браузер", "Получает интерфейс от app и обращается к API.")
+    Deployment_Node(compose, "Docker Compose", "Сервисы локального стенда") {
+        Container(app, "app", "Python 3.12 · FastAPI · Uvicorn", "Раздаёт клиентскую сборку и обслуживает API на порту 8010.")
+        Container(worker, "worker", "Python 3.12 · job_worker.py", "Генерирует подборки в фоне в отдельном контейнере того же образа.")
+        ContainerDb(db, "db", "PostgreSQL 17", "Хранит данные и очередь в именованном томе. Порт для доступа с хоста — 127.0.0.1:15432.")
+        Container(init, "init", "Python · init_db.py", "Применяет миграции и загружает демоданные до старта app и worker.")
+        Container(backup, "backup", "pg_dump", "Пишет резервные копии в каталог backups на хосте.")
+    }
+}
+System_Ext(gigachat, "GigaChat", "Внешняя модель для анкеты и подбора.")
 
-    subgraph compose["Docker Compose"]
-      app["app<br/>Web App + API<br/>образ backend+frontend<br/>127.0.0.1:8020 → 8010"]
-      worker["worker<br/>job_worker.py<br/>тот же образ"]
-      db[("db<br/>PostgreSQL 17<br/>том + 127.0.0.1:15432")]
-      backup["backup<br/>ежедневный pg_dump → ./backups"]
-    end
-  end
-
-  llm["GigaChat<br/>внешний HTTPS"]
-
-  browser -->|"HTTP"| app
-  app -->|"SQL"| db
-  worker -->|"SQL SKIP LOCKED"| db
-  backup -->|"дамп"| db
-  app -->|"подсказки анкеты"| llm
-  worker -->|"генерация идей"| llm
+Rel_D(browser, app, "Загружает веб и вызывает API", "HTTP 127.0.0.1:8020 → app:8010")
+Rel_D(app, db, "Читает профиль, ставит задания, хранит выбор", "Протокол PostgreSQL / TCP :5432")
+Rel_D(worker, db, "Забирает задания и пишет подборки", "Протокол PostgreSQL / TCP :5432")
+Rel_D(init, db, "Применяет миграции и загружает демоданные", "Протокол PostgreSQL / TCP :5432")
+Rel_D(backup, db, "Снимает резервные копии", "Протокол PostgreSQL / TCP :5432")
+Rel_R(app, gigachat, "Запрашивает подсказки анкеты", "HTTPS / JSON")
+Rel_R(worker, gigachat, "Запрашивает идеи", "HTTPS / JSON")
+UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")

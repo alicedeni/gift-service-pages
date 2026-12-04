@@ -1,128 +1,470 @@
 version: 1
 
 cases:
-  - id: TC-S01-DATE
-    scenario: S-01
-    stories: [US-R02, US-R04]
-    title: Неверная дата рождения не пишется
-    conditions: предпросмотр, черновик или публикация
-    data:
-      birthday: ["2000-02-30", "2000-01-01T00:00:00", "9999-01-01"]
+  - id: TC-S01-NORMAL
+    title: "Получатель публикует заполненный профиль"
+    scenario_id: S-01
+    feature_ids: [R01, R02, R03, R04, R05, R06, R07, R08]
+    kind: normal
+    method: ui
+    preconditions:
+      - "У Кати пустой профиль или черновик. Для проверки подсказок настроен GigaChat."
+      - "У Ильи и Кати подтверждена дружба. Они используют отдельные сессии."
+    inputs:
+      Получатель: "katya"
+      Даритель: "ilya"
+      Имя: "Катя"
+      Дата рождения: "2000-02-29"
+      Занятие: "Работаю"
+      Интерес: "чтение"
+      Предпочтение: "практичность"
+      Стиль: "минималистичный"
+      Ограничение: "Первая подсказка, полученная от GigaChat"
     steps:
-      - action: отправить профиль с датой из списка
-        expect: HTTP 400
-      - action: снова прочитать профиль
-        expect: черновик и публикация как до запроса
-    expected: NFR-VAL-01, данные не испортились
-    boundary: true
+      - action: "Под Катей открыть «Свой профиль» и заполнить базовые данные и интересы. Обновить страницу анкеты."
+        expected: "Черновик открывается с введёнными ответами."
+      - action: "Указать предпочтение и стиль. На шаге ограничений дождаться подсказок и выбрать первую. Открыть предпросмотр."
+        expected: "В ответе POST /api/suggest-taboos поле ai равно true. В предпросмотре видны интерес, предпочтение, стиль и выбранное ограничение."
+      - action: "Нажать «Сохранить профиль» и открыть свой профиль повторно."
+        expected: "В опубликованном профиле остались подтверждённые ответы."
+      - action: "Под Ильёй открыть «Подарок» рядом с Катей."
+        expected: "Даритель видит её опубликованные интересы и ограничения."
+
+  - id: TC-S01-DATE
+    title: "Несуществующая или неверно оформленная дата отклоняется"
+    scenario_id: S-01
+    feature_ids: [R01, R02, X05]
+    kind: edge
+    method: api
+    risk_ref: "NFR-VAL-01"
+    preconditions:
+      - "Маша вошла в свою демосессию, есть сохранённый черновик или опубликованный профиль."
+      - "Базовое тело запроса валидно, например profile_body из backend/tests/test_profile_draft.py."
+    inputs:
+      Получатель: "masha"
+      Поле: "birthday"
+      Невалидные значения: ["2000-02-30","2000-01-01T00:00:00","9999-01-01"]
+    steps:
+      - action: "В GET /api/me/profile зафиксировать draft и profile."
+        expected: "Получено исходное состояние."
+      - action: "По очереди отправить каждую дату вместо birthday в POST /api/me/profile/preview и POST /api/me/profile/complete. Отправить её также в PUT /api/me/profile с phase=birthday и телом profile."
+        expected: "Каждый запрос возвращает HTTP 400."
+      - action: "Повторить GET /api/me/profile."
+        expected: "Поля draft и profile совпадают с исходными."
 
   - id: TC-S01-REQUIRED
-    scenario: S-01
-    stories: [US-R09]
-    title: Пустые обязательные ответы не публикуются
-    conditions: нет gift_values или styles, либо одни пробелы
-    data:
-      name: ЧерновикМаши
+    title: "Анкета отклоняется без обязательных предпочтений"
+    scenario_id: S-01
+    feature_ids: [R07, R08, X05]
+    kind: edge
+    method: api
+    risk_ref: "NFR-VAL-01"
+    preconditions:
+      - "Маша вошла в свой аккаунт, профиль подготовлен."
+      - "Все поля базового тела валидны, например profile_body из backend/tests/test_profile_draft.py."
+    inputs:
+      Получатель: "masha"
+      Поля: ["gift_values","styles"]
+      Варианты: "Поле отсутствует, равно [] или содержит массив с единственной строкой из двух пробелов."
     steps:
-      - action: предпросмотр и complete без поля
-        expect: HTTP 400
-    expected: публикация не проходит
-    boundary: true
+      - action: "В GET /api/me/profile зафиксировать draft и profile."
+        expected: "Получено исходное состояние."
+      - action: "Для каждого поля проверить три варианта в POST /api/me/profile/preview и POST /api/me/profile/complete, меняя по одному полю за запрос."
+        expected: "Каждый запрос возвращает HTTP 400."
+      - action: "Повторить GET /api/me/profile."
+        expected: "Анкета не опубликована и сохранённое состояние не изменилось."
 
   - id: TC-S01-PREVIEW
-    scenario: S-01
-    stories: [US-R11]
-    title: Предпросмотр не меняет сохранённое
-    conditions: есть черновик
+    title: "Предпросмотр воспроизводим и не меняет профиль"
+    scenario_id: S-01
+    feature_ids: [R02, R07]
+    kind: normal
+    method: integration
+    preconditions:
+      - "Маша вошла в свой аккаунт и имеет черновик."
+      - "Используется проверка check_profile_preview из backend/tests/test_profile_draft.py, провайдер LLM подменён на заглушку, которая поднимает ошибку при вызове."
+    inputs:
+      Получатель: "masha"
+      Интересы: ["чтение","кулинария"]
+      Ограничения: ["Парфюм","Аромасвечи"]
+      Комментарий к ограничениям: "Кофе"
     steps:
-      - action: дважды открыть предпросмотр валидного профиля
-        expect: одинаковый JSON, модель не вызывается
-      - action: прочитать профиль
-        expect: draft и profile как до предпросмотра
-    expected: безопасный повтор
+      - action: "В GET /api/me/profile сохранить значения draft и profile."
+        expected: "Исходное состояние получено."
+      - action: "Дважды передать одинаковое валидное тело в POST /api/me/profile/preview."
+        expected: "Оба ответа HTTP 200 и одинаковы. Порядок интересов и ограничений совпадает с запросом. LLM не вызвана."
+      - action: "Снова прочитать профиль."
+        expected: "Значения draft и profile совпадают с исходными."
+
+  - id: TC-S02-NORMAL
+    title: "Два дарителя получают идеи и повторно открывают свой выбор"
+    scenario_id: S-02
+    feature_ids: [D01, D03, D04, D05, D06, D07, D08, D10, D11, D13, D14, D15, X06]
+    kind: normal
+    method: ui
+    preconditions:
+      - "Приложение и воркер запущены на сборке сдачи, GigaChat настроен."
+      - "У Ильи и Кати опубликованы профили. Дружба подтверждена в парах Маша — Илья и Илья — Катя. Дарители используют отдельные сессии."
+    inputs:
+      Прогон 1: "masha → ilya, День рождения, от 1 000 до 3 000 ₽"
+      Прогон 2: "ilya → katya, Новый год, до 1 000 ₽ включительно"
+      Общие условия: "Друг, формат «Любой», дополнительные пожелания пустые"
+    steps:
+      - action: "В каждой сессии открыть «Друзья» и нажать «Подарок» рядом с нужным получателем."
+        expected: "Открывается профиль выбранного получателя с его интересами, предпочтениями и ограничениями, доступна форма подбора."
+      - action: "Указать условия своего прогона и запустить новый подбор. Дождаться результатов в обеих сессиях."
+        expected: "Появляются новые карточки, все ориентировочные цены укладываются в свой диапазон. Сообщение о запасных идеях отсутствует."
+      - action: "В каждой сессии сохранить одну карточку и подтвердить её как выбранный подарок."
+        expected: "В блоках «Сохранённые идеи» и «Подтверждённый подарок» видна выбранная карточка."
+      - action: "Обновить страницу в обеих сессиях."
+        expected: "Каждый даритель видит прежнюю сохранённую идею и свой подтверждённый подарок."
+      - action: "После сверки в сессии Маши поменять повод на Новый год, запустить повторный подбор и снова открыть сохранения."
+        expected: "Ранее сохранённая карточка остаётся в списке. Новая подборка сама по себе не меняет подтверждённый подарок."
+
+  - id: TC-S02-PROFILE-CONTEXT
+    title: "Опубликованный профиль используется при подборе в рамках бюджета"
+    scenario_id: S-02
+    feature_ids: [D12]
+    kind: normal
+    method: integration
+    preconditions:
+      - "У Маши есть доступ к профилю Ильи. Выполняется check_gift_recommendations из backend/tests/test_profile_draft.py с заглушкой провайдера."
+    inputs:
+      Профиль: "Рисование, практичность, минималистичный стиль, ограничение «парфюм»"
+      Условия: "От 1 000 до 3 000 ₽, формат «Впечатление»"
+      Карточки модели: "Выставка за 1 000 ₽, квест за 3 000 ₽, впечатление за 3 001 ₽, книга за 2 000 ₽"
+    steps:
+      - action: "Под Ильёй опубликовать профиль. Под Машей запустить подбор и обработать задание воркером."
+        expected: "Провайдер получает интерес, предпочтение, стиль, ограничение и границы бюджета. Имя и дата рождения отсутствуют в переданном профиле."
+      - action: "Вернуть четыре карточки из заглушки и прочитать подбор через API."
+        expected: "В подборке только «Выставка» и «Квест». Вариант за 3 001 ₽ и книга отфильтрованы."
 
   - id: TC-S02-LIMIT
-    scenario: S-02
-    stories: [US-D12]
-    title: Слишком длинные пожелания
-    data:
-      wishes_len: 301
+    title: "Пожелание на один символ длиннее лимита отклоняется"
+    scenario_id: S-02
+    feature_ids: [D07, X05]
+    kind: edge
+    method: api
+    risk_ref: "NFR-VAL-01: максимум 300 символов для wishes"
+    preconditions:
+      - "Маша авторизована и может запустить подбор для Ильи."
+      - "Для пары нет активного задания. Используется тот же SHA сборки, что в TC-S02-NORMAL."
+    inputs:
+      Даритель: "masha"
+      Получатель: "ilya"
+      occasion: "ДР"
+      budget: "1-3к"
+      format: "any"
+      closeness: "друг"
+      wishes: "Строчная кириллическая «я», повторённая ровно 301 раз."
     steps:
-      - action: POST recommendations с wishes 301 символ
-        expect: HTTP 422, задания нет
-    expected: NFR-VAL-01
-    boundary: true
+      - action: "В GET /api/gift-recipients/ilya записать исходное значение job.id или отсутствие задания."
+        expected: "Получен исходный идентификатор либо job равен null."
+      - action: "Отправить POST /api/gift-recipients/ilya/recommendations с указанным телом."
+        expected: "HTTP 422. Ошибка валидации относится к полю wishes."
+      - action: "Повторить GET /api/gift-recipients/ilya."
+        expected: "Нового задания нет, исходное значение job.id не изменилось."
+
+  - id: TC-S02-RESUME
+    title: "Подбор продолжается после закрытия вкладки"
+    scenario_id: S-02
+    feature_ids: [D10, D11, X02]
+    kind: risk
+    method: ui
+    risk_ref: "../../adr/0003-queued-giver-recommendations.md"
+    preconditions:
+      - "Маша вошла в браузере и имеет доступ к опубликованному профилю Ильи. Нет другого активного задания для этой пары."
+      - "Воркер запущен, GigaChat настроен. Доступно чтение состояния под той же сессией через GET /api/gift-recipients/ilya."
+    inputs:
+      Даритель: "masha"
+      Получатель: "ilya"
+      Повод: "День рождения"
+      Бюджет: "От 1 000 до 3 000 ₽"
+      Формат: "Любой"
+      Пожелания: "Пусто"
+    steps:
+      - action: "Запустить подбор и зафиксировать id из ответа HTTP 202 или job.id из GET /api/gift-recipients/ilya. Закрыть вкладку, пока задание ещё queued или running."
+        expected: "Записан идентификатор незавершённого задания. Если оно уже завершилось, повторить попытку с новым подбором."
+      - action: "В том же профиле браузера снова открыть /gifts/ilya и не нажимать «Подобрать» повторно. Проверить ответ GET /api/gift-recipients/ilya."
+        expected: "Поле job.id совпадает с записанным. Приложение показывает ожидание либо уже готовые карточки."
+      - action: "Дождаться завершения этого же задания и зафиксировать итоговый ответ."
+        expected: "В интерфейсе видна новая подборка. В ответе тот же job.id, job.status равен completed и recommendations.source равен llm."
 
   - id: TC-S02-ACCESS
-    scenario: S-02
-    stories: [US-D01]
-    title: Посторонний не запускает подбор
+    title: "Посторонний аккаунт не может запустить подбор"
+    scenario_id: S-02
+    feature_ids: [D01, D03]
+    kind: edge
+    method: api
+    risk_ref: "NFR-PRIV-01 / FR-FRIEND-03"
+    preconditions:
+      - "В отдельном демостенде Катя и Илья ещё не друзья, деморазрешения для этой пары нет."
+      - "Илья опубликовал профиль, Катя вошла под своей учётной записью."
+    inputs:
+      Даритель: "katya"
+      Получатель: "ilya"
+      occasion: "ДР"
+      budget: "1-3к"
+      format: "any"
+      wishes: ""
     steps:
-      - action: чужая сессия POST /api/gift-recipients/ilya/recommendations
-        expect: HTTP 404
-    expected: NFR-PRIV-01
+      - action: "Под Катей открыть GET /api/gift-recipients/ilya."
+        expected: "Полный профиль закрыт, HTTP 404."
+      - action: "В той же сессии отправить POST /api/gift-recipients/ilya/recommendations с валидным телом."
+        expected: "HTTP 404, идентификатор нового задания не выдан."
 
   - id: TC-S02-LLM
-    scenario: S-02
-    stories: [US-D12]
-    title: Тайм-аут и кривой ответ LLM
-    conditions: задание в очереди, мок провайдера
+    title: "Некорректный ответ и тайм-аут не затирают подтверждённый выбор"
+    scenario_id: S-02
+    feature_ids: [D10, X04, X05]
+    kind: risk
+    method: integration
+    risk_ref: "NFR-LLM-01 / NFR-UX-02"
+    preconditions:
+      - "У пары Маша → Илья есть предыдущая подборка и подтверждённый подарок."
+      - "Используется проверка check_gift_recommendations из backend/tests/test_profile_draft.py. Для каждого сбоя ставится отдельное задание со свободным текстом пожелания."
+    inputs:
+      Даритель: "masha"
+      Получатель: "ilya"
+      wishes: "Строчная «я», повторённая 300 раз."
+      Ответы заглушки: ["Некорректный JSON","TimeoutError"]
     steps:
-      - action: модель бросает TimeoutError
-        expect: job.error = provider_timeout, старая подборка на месте
-      - action: модель возвращает не JSON
-        expect: job.error = invalid_llm_response, выбор не меняется
-    expected: NFR-LLM-01, NFR-UX-02
+      - action: "Считать GET /api/gift-recipients/ilya и записать recommendations, confirmed_gift."
+        expected: "Получен исходный результат для сравнения."
+      - action: "Запустить задание с заглушкой, возвращающей некорректный JSON, дать воркеру завершить обработку."
+        expected: "job.error равен invalid_llm_response. Предыдущая подборка и выбранный подарок остаются."
+      - action: "Запустить отдельное задание с той же формой и заглушкой TimeoutError."
+        expected: "При непустом wishes запасной подбор не применяется. job.error равен provider_timeout, предыдущая подборка и выбранный подарок остаются."
 
   - id: TC-S02-PRIVACY
-    scenario: S-02
-    stories: [US-D16, US-D19]
-    title: Получатель не видит сохранения и выбор
+    title: "Получатель не читает сохранения и не меняет чужой выбор"
+    scenario_id: S-02
+    feature_ids: [D13, D14, D15]
+    kind: edge
+    method: api
+    risk_ref: "../../adr/0002-private-giver-selection.md"
+    preconditions:
+      - "У Маши есть подборка для Ильи, сессии Маши и Ильи независимы."
+      - "Для повторной проверки сохранить SHA, учётные записи, version, idea_id и choice_id. Между прогонами не запускать новый подбор этой пары."
+    inputs:
+      Даритель: "masha"
+      Получатель: "ilya"
+      Карточка: "Первая идея в актуальной подборке Маши для Ильи. В запросах используются её idea_id и version подборки."
     steps:
-      - action: даритель сохраняет идею и подтверждает
-      - action: получатель GET saved-ideas и PUT choice
-        expect: HTTP 404
-    expected: NFR-PRIV-01
+      - action: "Под Машей сохранить карточку через PUT /api/gift-recipients/ilya/saved-ideas и подтвердить через PUT /api/gift-recipients/ilya/choice."
+        expected: "Оба ответа HTTP 200. Маше доступны сохранённая карточка и её confirmed_gift."
+      - action: "Под Ильёй вызвать GET /api/gift-recipients/ilya/saved-ideas и PUT /api/gift-recipients/ilya/choice с теми же version и idea_id."
+        expected: "Оба ответа HTTP 404, данные карточки и выбора Маши не возвращаются."
+      - action: "Снова открыть выбор и сохранения под Машей."
+        expected: "Сохранённая идея и choice_id прежние."
 
   - id: TC-S02-RETRY
-    scenario: S-02
-    stories: [US-D12, US-R10]
-    title: Повтор после ошибки сети или 503
-    conditions: живой стенд
+    title: "При тайм-ауте без свободного текста показываются запасные идеи"
+    scenario_id: S-02
+    feature_ids: [D10, D11, X04, X05]
+    kind: risk
+    method: integration
+    risk_ref: "NFR-LLM-01 / NFR-UX-02"
+    preconditions:
+      - "У Маши есть доступ к профилю Ильи и ранее подтверждённый подарок."
+      - "Используется заглушка TimeoutError из backend/tests/test_profile_draft.py. Среди запасных идей есть варианты в заданном бюджете и формате."
+    inputs:
+      Даритель: "masha"
+      Получатель: "ilya"
+      occasion: "ДР"
+      budget: "1-3к"
+      format: "experience"
+      wishes: ""
+      occasion_details: ""
     steps:
-      - action: анкета, на предпросмотре 503, повторить
-        expect: ответы на месте, профиль сохраняется
-      - action: подбор без ключа или с отказом модели
-        expect: запасные идеи или сообщение, условия формы живы
-    expected: NFR-UX-02
+      - action: "Под Машей запустить подбор и обработать задание через заглушку TimeoutError."
+        expected: "Задание завершается с запасными идеями в заданном диапазоне и формате."
+      - action: "Открыть результат под Машей."
+        expected: "В ответе GET /api/gift-recipients/ilya поле recommendations.source равно fallback, подтверждённый подарок совпадает с прежним."
 
   - id: TC-S02-FRIENDS
-    scenario: S-02
-    stories: [US-D01]
-    title: Дружба и поиск открывают полный профиль только после accept
-    conditions: посев masha↔ilya accepted; katya без дружбы с masha
+    title: "Полный профиль открывается после подтверждения дружбы"
+    scenario_id: S-02
+    feature_ids: [D01, D03, D04]
+    kind: normal
+    method: api
+    preconditions:
+      - "У Кати опубликован профиль с включённой видимостью. Катя и Илья ещё не друзья, деморазрешения для этой пары нет."
+      - "Под Ильёй и Катей открыты независимые сессии."
+    inputs:
+      Инициатор: "ilya"
+      Получатель запроса: "katya"
+      Поисковый запрос: "katya"
     steps:
-      - action: masha GET /api/friends
-        expect: ilya в списке, give_path доступен
-      - action: masha GET /api/people?q=katya и просмотр /u/katya
-        expect: краткая карточка без полного профиля, пока нет accept
-      - action: чужая сессия GET saved-ideas Ильи после скрытия профиля Машей
-        expect: отношение дарителя сохраняется, получателю по-прежнему 404
-    expected: NFR-PRIV-01, дружба #54
+      - action: "Под Ильёй отправить GET /api/users?q=katya, затем GET /api/users/katya и GET /api/gift-recipients/katya."
+        expected: "Катя найдена. До дружбы видна краткая карточка, прямой запрос полного профиля для подбора возвращает 404."
+      - action: "Под Ильёй отправить POST /api/friends/requests с user_id=katya. Под Катей открыть GET /api/friends/requests."
+        expected: "Запрос Ильи есть во входящих. Пока запрос не принят, полный профиль закрыт."
+      - action: "Под Катей выполнить POST /api/friends/requests/ilya/accept. Под Ильёй повторить GET /api/gift-recipients/katya."
+        expected: "Катя появляется в списке друзей Ильи. Сервер возвращает HTTP 200 и опубликованные данные профиля."
 
   - id: TC-S02-PRIVACY-RETEST
-    scenario: S-02
-    stories: [US-D16, US-D19]
-    title: Повтор проверки приватности сохранений
+    title: "Другой участник повторяет проверку приватности на тех же данных"
+    scenario_id: S-02
+    feature_ids: [D13, D14, D15]
     kind: retest
+    method: api
     of: TC-S02-PRIVACY
+    preconditions:
+      - "Выполнен RUN-DEFENSE-PRIVACY, сохранены его SHA, version, idea_id и choice_id."
+      - "Повтор выполняет участник команды, который не готовил исходный тест-кейс. Используется та же сборка и состояние подборки."
+    inputs:
+      Аккаунты: "masha и ilya"
+      Карточка: "Те же version, idea_id и choice_id из RUN-DEFENSE-PRIVACY."
     steps:
-      - action: даритель сохраняет идею и подтверждает на той же паре masha→ilya
-      - action: получатель GET saved-ideas и попытка choice
-        expect: HTTP 404 как в исходном прогоне
-    expected: NFR-PRIV-01, совпадение с TC-S02-PRIVACY
+      - action: "Повторить шаги TC-S02-PRIVACY с теми же идентификаторами и учётными записями."
+        expected: "Чтение сохранений и запись выбора из сессии Ильи возвращают HTTP 404. У Маши остаются та же карточка и choice_id."
+      - action: "Сравнить исходный и повторный результаты. Записать исполнителей и добавить подтверждения обоих прогонов."
+        expected: "Зафиксировано, совпали ли коды ответа и состояние выбора. Оба результата можно сверить."
+
+  - id: TC-X07-PRODUCTION
+    title: "Production запускается на чистом томе без демопосева"
+    scenario_id: S-02
+    feature_ids: [X07]
+    kind: normal
+    method: compose
+    preconditions:
+      - "Доступен Docker Compose. Для проверки выделен отдельный проект с пустым томом PostgreSQL."
+    inputs:
+      Конфигурация: "compose.production.yaml"
+    steps:
+      - action: "Запустить сборку по deploy/production.md. Проверить docker compose ps -a и статус миграций."
+        expected: "PostgreSQL и API видны как healthy, init завершился с кодом 0, worker запущен. Все миграции применены, записи demo_seed нет."
+      - action: "Вызвать GET /health по опубликованному адресу."
+        expected: 'Ответ HTTP 200 с {"ok":true}.'
 
 runs:
+  - id: RUN-DEFENSE-PROFILE
+    case_id: TC-S01-NORMAL
+    date: "2026-12-04"
+    build: "sha256:ce0b5fbe4db5537f631e402b5059e965bb2800ed17933728158430993c387b68"
+    environment: "Локальный Docker Compose, браузер и Swagger UI"
+    status: pass
+    actual: "Черновик Кати восстановился после обновления. Анкета показала подсказки, выбранный «Цветастый шарф» сохранился вместе с интересом «чтение». После публикации и обновления те же данные видны Кате и Илье. Отдельный запрос подсказок с теми же условиями вернул HTTP 200 и ai=true."
+    evidence:
+      - label: Наблюдения прогона
+        ref: evidence/2026-12-04-local.md#run-defense-profile
+
+  - id: RUN-DEFENSE-NORMAL
+    case_id: TC-S02-NORMAL
+    date: "2026-12-04"
+    build: "sha256:ce0b5fbe4db5537f631e402b5059e965bb2800ed17933728158430993c387b68"
+    environment: "Локальный Docker Compose, браузер и Swagger UI"
+    status: pass
+    actual: "Подбор Маши вернул идеи за 1 500, 2 500 и 2 000 ₽, подбор Ильи — за 500, 100 и 900 ₽. После подтверждения и обновления Маша видела «Сертификат на мастер-класс по выращиванию бонсай», Илья — «Книга в твердом переплете» в обоих блоках. Новый подбор на Новый год не изменил выбор и сохранения Маши."
+    evidence:
+      - label: Наблюдения прогона
+        ref: evidence/2026-12-04-local.md#run-defense-normal
+
+  - id: RUN-DEFENSE-LIMIT
+    case_id: TC-S02-LIMIT
+    date: "2026-12-04"
+    build: "sha256:ce0b5fbe4db5537f631e402b5059e965bb2800ed17933728158430993c387b68"
+    environment: "Локальный Docker Compose, браузер и Swagger UI"
+    status: pass
+    actual: "После POST с 301 символом сервер вернул HTTP 422, string_too_long для wishes, max_length=300. До и после запроса job.id совпадал."
+    evidence:
+      - label: Наблюдения прогона
+        ref: evidence/2026-12-04-local.md#run-defense-limit
+
+  - id: RUN-DEFENSE-RESUME
+    case_id: TC-S02-RESUME
+    date: "2026-12-04"
+    build: "sha256:ce0b5fbe4db5537f631e402b5059e965bb2800ed17933728158430993c387b68"
+    environment: "Локальный Docker Compose, браузер и Swagger UI"
+    status: pass
+    actual: "До закрытия вкладки и после повторного открытия GET показывал одно и то же задание со статусом queued. Без повторного запуска это задание завершилось со статусом completed и recommendations.source=llm. Новые карточки появились в интерфейсе."
+    evidence:
+      - label: Наблюдения прогона
+        ref: evidence/2026-12-04-local.md#run-defense-resume
+
+  - id: RUN-DEFENSE-PRIVACY
+    case_id: TC-S02-PRIVACY
+    date: "2026-12-04"
+    build: "sha256:ce0b5fbe4db5537f631e402b5059e965bb2800ed17933728158430993c387b68"
+    environment: "Локальный Docker Compose, браузер и Swagger UI"
+    status: pass
+    actual: "Под Машей сохранение и подтверждение карточки вернули HTTP 200. Под Ильёй чтение сохранений и попытка подтвердить ту же карточку вернули HTTP 404. При повторном чтении под Машей карточка оставалась сохранённой, choice_id не изменился."
+    evidence:
+      - label: Наблюдения прогона
+        ref: evidence/2026-12-04-local.md#run-defense-privacy
+
+  - id: RUN-DEFENSE-PRIVACY-RETEST
+    case_id: TC-S02-PRIVACY-RETEST
+    repeat_of: RUN-DEFENSE-PRIVACY
+    date: "2026-12-04"
+    build: "sha256:ce0b5fbe4db5537f631e402b5059e965bb2800ed17933728158430993c387b68"
+    environment: "Локальный Docker Compose, HTTP API"
+    status: pass
+    who: "Независимый участник команды"
+    actual: "На том же образе и той же карточке (версия подборки 6) повторены запросы под Машей и Ильёй. Сохранение и подтверждение под Машей вернули HTTP 200, чтение сохранений и запись выбора под Ильёй — HTTP 404. Карточка осталась сохранённой, choice_id совпал с исходным прогоном."
+    evidence:
+      - label: Исходный прогон
+        ref: evidence/2026-12-04-local.md#run-defense-privacy
+      - label: Независимый повтор и сверка результатов
+        ref: evidence/2026-12-04-local.md#run-defense-privacy-retest
+
+  - id: RUN-DEFENSE-PROD-CONTEXT
+    case_id: TC-S02-PROFILE-CONTEXT
+    date: "2026-12-04"
+    build: "9c7b3c8e9abad9ed4680f4b6d680d17d26063a72, образ 9e9a4a438459 (linux/arm64)"
+    environment: "Production Compose, отдельная PostgreSQL gift_service_test"
+    status: pass
+    actual: "Тест зафиксировал контекст опубликованного профиля и границы бюджета в вызове заглушки. В API остались только две идеи, подходящие по бюджету и формату."
+    evidence:
+      - label: Интеграционный прогон команды
+        ref: evidence/2026-12-04-local.md#production-compose-и-интеграционные-тесты
+
+  - id: RUN-DEFENSE-PROD-LLM
+    case_id: TC-S02-LLM
+    date: "2026-12-04"
+    build: "9c7b3c8e9abad9ed4680f4b6d680d17d26063a72, образ 9e9a4a438459 (linux/arm64)"
+    environment: "Production Compose, отдельная PostgreSQL gift_service_test"
+    status: pass
+    actual: "Некорректный JSON и тайм-аут вернули ожидаемые ошибки. Предыдущая подборка и выбор сохранились."
+    evidence:
+      - label: Интеграционный прогон команды
+        ref: evidence/2026-12-04-local.md#production-compose-и-интеграционные-тесты
+
+  - id: RUN-DEFENSE-PROD-DATE
+    case_id: TC-S01-DATE
+    date: "2026-12-04"
+    build: "9c7b3c8e9abad9ed4680f4b6d680d17d26063a72, образ 9e9a4a438459 (linux/arm64)"
+    environment: "Production Compose, отдельная PostgreSQL gift_service_test"
+    status: pass
+    actual: "Невалидные даты отклонены без изменения черновика и опубликованного профиля."
+    evidence:
+      - label: Интеграционный прогон команды
+        ref: evidence/2026-12-04-local.md#production-compose-и-интеграционные-тесты
+
+  - id: RUN-DEFENSE-PROD-REQUIRED
+    case_id: TC-S01-REQUIRED
+    date: "2026-12-04"
+    build: "9c7b3c8e9abad9ed4680f4b6d680d17d26063a72, образ 9e9a4a438459 (linux/arm64)"
+    environment: "Production Compose, отдельная PostgreSQL gift_service_test"
+    status: pass
+    actual: "Пустые и пропущенные обязательные ответы отклонены без изменения опубликованного профиля."
+    evidence:
+      - label: Интеграционный прогон команды
+        ref: evidence/2026-12-04-local.md#production-compose-и-интеграционные-тесты
+
+  - id: RUN-DEFENSE-PROD-START
+    case_id: TC-X07-PRODUCTION
+    date: "2026-12-04"
+    build: "9c7b3c8e9abad9ed4680f4b6d680d17d26063a72, образ 9e9a4a438459 (linux/arm64)"
+    environment: "Production Compose, отдельный проект gift-defense-check"
+    status: pass
+    actual: 'Init завершился с кодом 0. Все 11 миграций применены без демопосева. DB и API healthy, worker Up, /health вернул HTTP 200 и {"ok":true}.'
+    evidence:
+      - label: Вывод проверки production
+        ref: evidence/2026-12-04-local.md#production-compose-и-интеграционные-тесты
+
+archived_runs:
   - id: RUN-2026-11-27-AUTO
     cases: [TC-S01-DATE, TC-S01-REQUIRED, TC-S01-PREVIEW, TC-S02-LIMIT, TC-S02-ACCESS, TC-S02-LLM, TC-S02-PRIVACY]
     date: 2026-11-27
@@ -189,13 +531,3 @@ runs:
       Retest приватности: получатель не читает сохранения и choice (404).
       Исходный прогон — RUN-2026-11-27-AUTO; расхождений по ожиданию нет.
       kind: retest у TC-S02-PRIVACY-RETEST.
-
-  - id: RUN-CI
-    cases: [TC-S01-DATE, TC-S01-REQUIRED, TC-S01-PREVIEW, TC-S02-LIMIT, TC-S02-ACCESS, TC-S02-LLM, TC-S02-PRIVACY]
-    date: 2026-12-04
-    build: prototype-defense-pack
-    env: GitLab CI, job backend-tests
-    status: pass
-    who: Cursor agent
-    evidence: GitLab CI · backend-tests
-    notes: те же кейсы S-01/S-02 core; пайплайн зелёный

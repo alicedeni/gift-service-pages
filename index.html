@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Презентик — gift-service</title>
+  <title>Презентик — защита прототипа</title>
   <link rel="stylesheet" href="assets/css/site.css" />
 </head>
 <body>
   <header class="site-header">
     <div class="wrap inner">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Презентик</a>
+      <a class="brand" href="index.html">Презентик</a>
       <nav class="nav" aria-label="Разделы">
         <a href="index.html" aria-current="page">Обзор</a>
         <a href="defense.html">Защита</a>
@@ -20,97 +20,69 @@
       </nav>
     </div>
   </header>
-
   <main class="wrap">
+
     <section class="hero">
       <p class="kicker">Прототип · gift-service</p>
-      <h1>Сервис персональных идей подарков</h1>
-      <p class="lead">
-        Получатель собирает профиль интересов и ограничений. Даритель после
-        подтверждённой дружбы задаёт повод и бюджет и получает идеи от внешней LLM.
-        Выбор и сохранения дарителя получателю недоступны.
-      </p>
+      <h1>Персональные идеи подарков</h1>
+      <p class="lead">Получатель публикует профиль интересов и ограничений. Даритель после дружбы задаёт повод и бюджет и получает идеи от GigaChat. Выбор дарителя получателю недоступен.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="defense.html">Сценарий показа</a>
-        <a class="btn btn-ghost" href="https://git.miem.hse.ru/alsaks/gift-service" rel="noopener">Репозиторий ↗</a>
+        <a class="btn" href="defense.html">Сценарий показа</a>
+        <a class="btn btn-ghost" href="https://git.miem.hse.ru/alsaks/gift-service" rel="noopener">Репозиторий</a>
       </div>
     </section>
-
     <section class="section">
       <div class="card">
-        <h2>Окружение и запуск</h2>
-        <p>Нужен Docker Compose 2.20.3+. Команды из корня репозитория.</p>
+        <h2>Запуск</h2>
+        <p class="muted">Docker Compose 2.20.3+. Команды из корня репозитория кода.</p>
         <pre><code>docker compose up --build
 curl -fsS http://localhost:8020/health
 # интерфейс: http://localhost:8020</code></pre>
-        <p class="muted" style="margin-top:12px">
-          Секреты GigaChat — только из <code>backend/.env</code> или окружения.
-          Без ключа сервис отдаёт запасные идеи. Production без демопосева:
-          <code>compose.production.yaml</code>, инструкция в <code>deploy/production.md</code>.
-        </p>
+        <p class="muted" style="margin-top:10px">Ключ GigaChat задаётся переменными окружения. Без ключа сервис показывает запасные идеи. Production-конфиг: <code>compose.production.yaml</code>.</p>
         <table>
-          <thead><tr><th>Что открыть</th><th>Адрес</th></tr></thead>
+          <thead><tr><th>Что</th><th>Адрес</th></tr></thead>
           <tbody>
-            <tr><td>Веб-приложение</td><td><code>http://localhost:8020</code></td></tr>
+            <tr><td>Приложение</td><td><code>http://localhost:8020</code></td></tr>
             <tr><td>Health</td><td><code>GET /health</code></td></tr>
-            <tr><td>Статус ключа LLM</td><td><code>GET /api/gigachat/status</code></td></tr>
+            <tr><td>Статус LLM</td><td><code>GET /api/gigachat/status</code></td></tr>
           </tbody>
         </table>
       </div>
-
       <div class="grid-2">
         <div class="card">
-          <h2>Данные для показа</h2>
+          <h2>Учётки показа</h2>
           <table>
             <thead><tr><th>Логин</th><th>Пароль</th><th>Роль</th></tr></thead>
             <tbody>
-              <tr><td><code>masha</code></td><td><code>masha-demo</code></td><td>Даритель</td></tr>
-              <tr><td><code>ilya</code></td><td><code>ilya-demo</code></td><td>Получатель</td></tr>
-              <tr><td><code>katya</code></td><td><code>katya-demo</code></td><td>Поиск / заявки</td></tr>
+              <tr><td><code>masha</code></td><td><code>masha-demo</code></td><td>Даритель · прогон 1</td></tr>
+              <tr><td><code>ilya</code></td><td><code>ilya-demo</code></td><td>Получатель 1 / даритель 2</td></tr>
+              <tr><td><code>katya</code></td><td><code>katya-demo</code></td><td>Получатель · прогон 2</td></tr>
             </tbody>
           </table>
-          <p class="note">Только синтетические данные. Персональные данные и секреты на сайт не попадают.</p>
         </div>
         <div class="card">
-          <h2>Стек прототипа</h2>
-          <p>React 18 · TypeScript · Vite · FastAPI · PostgreSQL 17 · воркер очереди в том же образе · адаптер GigaChat.</p>
+          <h2>Стек</h2>
+          <p>React 18 · Vite · FastAPI · PostgreSQL 17 · воркер очереди · адаптер GigaChat.</p>
           <ul class="list-links">
-            <li><a href="architecture.html">C4, path, deployment <span>схемы →</span></a></li>
-            <li><a href="raw/architecture/workspace.dsl" download>workspace.dsl <span>скачать</span></a></li>
-            <li><a href="raw/prototype-README.md" download>README защиты <span>исходник</span></a></li>
+            <li><a href="architecture.html">C4 · path · deployment <span>схемы</span></a></li>
+            <li><a href="map.html">Карта USM <span>открыть</span></a></li>
           </ul>
         </div>
       </div>
     </section>
-
     <section class="section">
-      <h2>Где что лежит</h2>
-      <div class="card">
-        <table>
-          <thead><tr><th>Путь в репозитории</th><th>Назначение</th></tr></thead>
-          <tbody>
-            <tr><td><code>frontend/</code></td><td>Web App: анкета, друзья, подбор</td></tr>
-            <tr><td><code>backend/</code></td><td>API, очередь, адаптер LLM</td></tr>
-            <tr><td><code>docs/prototype/</code></td><td>Защита: карта, проверки, схемы</td></tr>
-            <tr><td><code>deploy/production.md</code></td><td>Production Compose</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <h2>Материалы</h2>
       <ul class="list-links">
-        <li><a href="defense.html">README защиты / сценарий S-02 <span>открыть →</span></a></li>
-        <li><a href="map.html#scheme">Карта · схема USM <span>открыть →</span></a></li>
-        <li><a href="results.html#yaml">Проверки · results.yaml <span>показать YAML →</span></a></li>
-        <li><a href="architecture.html#yaml">Path · path.yaml <span>показать YAML →</span></a></li>
-        <li><a href="screens.html">Скрины основного сценария <span>открыть →</span></a></li>
+        <li><a href="defense.html">Порядок показа S-02 · два прогона <span>открыть</span></a></li>
+        <li><a href="map.html">Карта usm.yaml <span>открыть</span></a></li>
+        <li><a href="results.html">Прогоны RUN-DEFENSE <span>открыть</span></a></li>
+        <li><a href="screens.html">Скрины <span>открыть</span></a></li>
+        <li><a href="raw/tests/evidence/2026-12-04-local.md" target="_blank" rel="noopener">Evidence 2026-12-04 <span>md</span></a></li>
       </ul>
     </section>
-  </main>
 
-  <footer class="site-footer">
-    <div class="wrap">
-      Статический сайт для GitHub Pages · вне репозитория кода · материалы из
-      <code>docs/prototype/</code> gift-service. Ничего не публикует секреты.
-    </div>
-  </footer>
+  </main>
+  <footer class="site-footer"><div class="wrap">Презентик</div></footer>
+
 </body>
 </html>

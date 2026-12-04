@@ -1,193 +1,923 @@
 version: 1
 milestone: P-FINAL
+main_scenario: S-02
 map: docs/plan.md
 
-mvp_cp1:
-  date: 2026-12-19
-  depends_on: [X08, X09, X10, D18]
-  architecture:
-    - PostgreSQL уже в прототипе; для MVP убрать демопосев как единственный источник пользователей
-    - Telegram Login вместо паролей masha/ilya
-    - подтверждаемая дружба уже в прототипе (#54); MVP — уведомления и политика доступа без опоры на demo_gift_access
-  check: "зарегистрированный пользователь находит другого по данным сервиса и видит полный профиль только после подтверждённой дружбы"
+scope_baseline:
+  description: Обязательный объём по плану после согласования RAT-PoC в MR !4.
+  source: https://git.miem.hse.ru/alsaks/gift-service/-/blob/f1ce31e9007d1d8a632d61ec2ea18356f711e3b3/docs/plan.md
+  specification: https://git.miem.hse.ru/alsaks/gift-service/-/blob/f1ce31e9007d1d8a632d61ec2ea18356f711e3b3/docs/technical-specification.md
+  must_have:
+    - D01
+    - D03
+    - D04
+    - D05
+    - D06
+    - D07
+    - D08
+    - D10
+    - D11
+    - D12
+    - D15
+    - R01
+    - R02
+    - R03
+    - R04
+    - R05
+    - R06
+    - R07
+    - R08
+    - X01
+    - X02
+    - X03
+    - X04
+    - X05
+    - X06
+    - X07
+    - X17
+
+scope_changes:
+  - feature_ids: [D10, X02]
+    change: Подбор вынесен из HTTP-запроса в очередь PostgreSQL с отдельным воркером.
+    source: docs/adr/0003-queued-giver-recommendations.md
+  - feature_ids: [X08]
+    change: Миграции и базовое хранение в PostgreSQL уже есть в прототипе. Критерии постоянной модели остаются в MVP-CP1.
+    source: https://git.miem.hse.ru/alsaks/gift-service/-/merge_requests/6
+  - feature_ids: [D01, D18, X10]
+    change: Поиск и подтверждение дружбы добавлены для демо-аккаунтов. Поиск после входа через Telegram и полная политика прав остаются в MVP-CP1.
+    source: https://git.miem.hse.ru/alsaks/gift-service/-/merge_requests/18
+  - change: В прототип добавлены история подарков (D16) и демонстрационная видимость профиля (R09, R10).
+    source: https://git.miem.hse.ru/alsaks/gift-service/-/merge_requests/17
 
 scenarios:
   - id: S-01
-    title: Получатель собирает и сохраняет профиль
-    actor: Получатель
-    goal: заполнить анкету и зафиксировать предпочтения
-    done_when: на /profile видны сохранённые ответы, даритель видит их после публикации
-    stories: [US-R02, US-R04, US-R05, US-R09, US-R10, US-R11]
-    tasks: [R01, R02, R03, R04, R05, R06, R07, R08]
+    role: Получатель
+    goal: "Заполнить и опубликовать профиль для подбора подарка."
+    action: "Заполнить анкету, проверить ответы и сохранить профиль."
+    expected: "Подтверждённый друг видит опубликованные интересы, предпочтения и ограничения."
     verification:
-      role: Получатель
-      task: пройти анкету и сохранить профиль
-      initial: аккаунт ilya, пустой или черновой профиль
-      data:
-        username: ilya
-        password: ilya-demo
-      done_when: экран «Проверьте ответы анкеты», затем «Сохранить профиль»; после обновления ответы на месте
-      cases: [TC-S01-DATE, TC-S01-REQUIRED, TC-S01-PREVIEW]
+      preconditions:
+        - "Доступен демоаккаунт Кати с пустым профилем или черновиком."
+        - "GigaChat настроен для шага с подсказками."
+      inputs:
+        Получатель: katya
+        Имя: Катя
+        Дата рождения: "2000-02-29"
+        Занятие: Работаю
+        Интерес: чтение
+        Предпочтение: практичность
+        Стиль: минималистичный
+      steps:
+        - task_id: U-01
+          action: "Получатель вводит имя и дату рождения, выбирает интерес, переходит к следующему вопросу и обновляет страницу."
+          expected: "Анкета открывается с сохранёнными ответами."
+        - task_id: U-02
+          action: "Получатель указывает предпочтения, выбирает подходящее ограничение из подсказок GigaChat и открывает предпросмотр."
+          expected: "В предпросмотре видны выбранные предпочтения и ограничение. Опубликованные данные меняются после подтверждения."
+        - task_id: U-03
+          action: "Получатель нажимает «Сохранить профиль» и открывает его повторно."
+          expected: "В опубликованном профиле сохранены те же интересы, предпочтения и ограничения."
+      show: README.md#подготовка
+      cases: [TC-S01-NORMAL, TC-S01-DATE, TC-S01-REQUIRED, TC-S01-PREVIEW]
 
   - id: S-02
-    title: Даритель подбирает и выбирает подарок
-    actor: Даритель
-    goal: получить идеи по профилю друга и зафиксировать выбор
-    done_when: на /gifts/ilya есть карточки, сохранения и подтверждённый подарок
-    stories: [US-D01, US-D05, US-D06, US-D08, US-D09, US-D12, US-D14, US-D16, US-D17, US-D19]
-    tasks: [D01, D03, D04, D05, D06, D07, D08, D10, D11, D12, D13, D14, D15]
+    role: Даритель
+    goal: "Получить идеи по профилю друга и зафиксировать выбор."
+    action: "Открыть получателя, задать условия, дождаться идей, сохранить и подтвердить подарок."
+    expected: "Два дарителя получают новые карточки и после обновления каждый видит свой подтверждённый подарок."
     verification:
-      role: Даритель
-      task: выбрать получателя, подобрать идеи, сохранить и подтвердить
-      initial: опубликованный профиль Ильи; доступ masha→ilya через дружбу и demo_gift_access
-      data:
-        username: masha
-        password: masha-demo
-        recipient: ilya
-        occasion: ДР
-        budget: 1-3к
-      done_when: карточки на экране; после обновления страницы выбор и сохранения остались; получатель получает 404 на сохранения
-      cases: [TC-S02-LIMIT, TC-S02-ACCESS, TC-S02-LLM, TC-S02-PRIVACY, TC-S02-RETRY, TC-S02-FRIENDS]
+      preconditions:
+        - "У Ильи и Кати опубликованы профили. Маша и Илья уже друзья, Катя принимает запрос Ильи."
+        - "Для двух дарителей открыты независимые сессии. GigaChat настроен."
+      inputs:
+        Прогон 1: {giver: masha, recipient: ilya, occasion: ДР, budget: 1-3к}
+        Прогон 2: {giver: ilya, recipient: katya, occasion: НГ, budget: до 1к}
+        Формат: Любой
+        Отношение: Друг
+        Дополнительные пожелания: Пусто
+      steps:
+        - task_id: U-05
+          action: "Даритель входит под подготовленным аккаунтом."
+          expected: "Открывается главная страница. Проверка /health возвращает 200."
+        - task_id: U-06
+          action: "Даритель выбирает получателя и нажимает «Подарок» в списке друзей."
+          expected: "Открываются интересы, предпочтения и ограничения получателя."
+        - task_id: U-07
+          action: "Даритель задаёт повод, бюджет и формат из набора данных."
+          expected: "Система принимает указанные условия при создании задания."
+        - task_id: U-08
+          action: "В обоих прогонах запустить новый подбор и дождаться результата."
+          expected: "В разделе «Идеи подарков» появляются новые карточки с ценами от 1 000 до 3 000 ₽ в первом прогоне и до 1 000 ₽ во втором. Сообщение «ИИ сейчас недоступен. Показаны запасные идеи.» отсутствует."
+        - task_id: U-11
+          action: "В каждом прогоне сохранить карточку, подтвердить подарок и открыть ту же страницу после обновления."
+          expected: "Даритель видит ту же карточку в сохранениях и подтверждённом подарке. Чужая сессия не видит эти данные."
+        - task_id: U-10
+          action: "После проверки обоих подарков изменить повод и запустить новый подбор под тем же дарителем."
+          expected: "Ранее сохранённая карточка доступна в разделе «Сохранённые идеи»."
+        - task_id: U-09
+          action: "Даритель отправляет запрос с пожеланием из 301 символа."
+          expected: "Ответ 422, новое задание не создаётся."
+      show: README.md#порядок-показа-основной-сценарий-s-02
+      cases: [TC-S02-NORMAL, TC-S02-PROFILE-CONTEXT, TC-S02-RESUME, TC-S02-LIMIT, TC-S02-ACCESS, TC-S02-LLM, TC-S02-PRIVACY, TC-S02-RETRY, TC-S02-FRIENDS, TC-S02-PRIVACY-RETEST, TC-X07-PRODUCTION]
 
-stories:
-  - id: US-R04
+activities:
+  - id: A-01
+    title: Заполнить и опубликовать профиль
     role: Получатель
-    goal: сохранять ответы по шагам
-    benefit: не заполнять всё за один заход
-    acceptance:
-      - черновик переживает обновление /profile
-      - без подтверждения предпросмотра опубликованный профиль не меняется
-    moscow: must
-    stage: P-CP1
-    works: true
-
-  - id: US-R05
-    role: Получатель
-    goal: указать интересы
-    benefit: даритель видит, что нравится
-    acceptance:
-      - без интересов публикация отклоняется
-      - даритель видит интересы после сохранения
-    moscow: must
-    stage: P-CP1
-    works: true
-
-  - id: US-R09
-    role: Получатель
-    goal: указать типы подарков
-    benefit: идеи ближе к вкусу
-    acceptance:
-      - пустые gift_values и styles не проходят предпросмотр и публикацию
-    moscow: must
-    stage: P-FINAL
-    works: true
-
-  - id: US-R10
-    role: Получатель
-    goal: указать нежелательное
-    benefit: меньше неподходящих идей
-    acceptance:
-      - на шаге ограничений есть подсказки LLM или запасной список
-      - сбой модели не стирает черновик
-    moscow: must
-    stage: P-CP1
-    works: true
-
-  - id: US-R11
-    role: Получатель
-    goal: увидеть сводку ответов
-    benefit: поправить ошибку до публикации
-    acceptance:
-      - предпросмотр показывает ответы в том же порядке
-    moscow: must
-    stage: P-FINAL
-    works: true
-
-  - id: US-D01
+    tasks:
+      - {id: U-01, title: "Войти и заполнить базовые данные и интересы"}
+      - {id: U-02, title: "Указать предпочтения и проверить ответы"}
+      - {id: U-03, title: "Опубликовать профиль"}
+  - id: A-02
+    title: Подобрать подарок
     role: Даритель
-    goal: найти получателя
-    benefit: открыть профиль для подбора
-    acceptance:
-      - masha видит Илью в /gifts и в «Друзья»
-      - поиск людей и заявка в друзья открывают полный профиль только после accept
-      - гость получает 401, посторонний — 404
-    moscow: must
-    stage: P-CP1
-    works: true
-    note: demo_gift_access для посева; UI дружбы и поиска — #54
-
-  - id: US-D12
+    tasks:
+      - {id: U-05, title: "Войти на демостенд"}
+      - {id: U-06, title: "Открыть профиль получателя"}
+      - {id: U-07, title: "Указать условия подбора"}
+      - {id: U-08, title: "Получить идеи"}
+      - {id: U-09, title: "Проверить реакцию на неверные данные"}
+  - id: A-03
+    title: Сохранить идеи и зафиксировать выбор
     role: Даритель
-    goal: получить несколько идей
-    benefit: не придумывать с нуля
-    acceptance:
-      - после «Подобрать» появляются карточки или понятная ошибка с повтором
-    moscow: must
-    stage: P-FINAL
-    works: true
+    tasks:
+      - {id: U-10, title: "Сохранить и открыть идею"}
+      - {id: U-11, title: "Подтвердить и повторно открыть подарок"}
+  - id: A-04
+    title: Управлять профилем и дружбой в MVP
+    role: Пользователь
+    tasks:
+      - {id: U-13, title: "Войти через Telegram"}
+      - {id: U-14, title: "Найти пользователя и установить дружбу"}
+      - {id: U-15, title: "Изменить профиль и проверить сохранение"}
 
-  - id: US-D14
-    role: Даритель
-    goal: уложиться в бюджет
-    benefit: не смотреть нереалистичные варианты
-    acceptance:
-      - идея дороже верхней границы бюджета отфильтровывается
-    moscow: must
-    stage: P-FINAL
-    works: true
+features:
+  - id: D01
+    task_id: U-06
+    scenario_id: S-02
+    title: "Экран поиска получателя"
+    expected: "В списке «Друзья» или «Выбрать получателя» Маша видит Илью и может открыть его страницу."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [X01]
+    story_ids: [US-D01]
+    archived_runs: [RUN-2026-12-03-FRIENDS]
+    test_cases: [TC-S02-FRIENDS, TC-S02-NORMAL, TC-S02-ACCESS]
+    story:
+      role: "Даритель"
+      goal: "найти получателя и открыть разрешённый профиль"
+      benefit: "получить контекст для подбора"
+      acceptance:
+        - given: "У получателя опубликован профиль и дарителю открыт доступ."
+          when: "Даритель выбирает получателя и нажимает «Подарок» в списке друзей."
+          then: "В списке «Друзья» или «Выбрать получателя» Маша видит Илью и может открыть его страницу."
 
-  - id: US-D16
-    role: Даритель
-    goal: сохранить идеи
-    benefit: вернуться к ним позже
-    acceptance:
-      - повтор того же сохранения не создаёт дубль
-      - список виден после нового подбора
-    moscow: should
-    stage: P-FINAL
-    works: true
-    note: функция сверх Must — показывать на защите как Should
+  - id: D03
+    task_id: U-06
+    scenario_id: S-02
+    title: "Переход в профиль получателя"
+    expected: "Кнопка «Подарок» открывает подбор для выбранного получателя, а не для текущего дарителя."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [D01]
+    story_ids: [US-D01]
+    archived_runs: [RUN-2026-12-03-FRIENDS]
+    test_cases: [TC-S02-FRIENDS, TC-S02-NORMAL, TC-S02-ACCESS]
+    story:
+      role: "Даритель"
+      goal: "найти получателя и открыть разрешённый профиль"
+      benefit: "получить контекст для подбора"
+      acceptance:
+        - given: "У получателя опубликован профиль и дарителю открыт доступ."
+          when: "Даритель выбирает получателя и нажимает «Подарок» в списке друзей."
+          then: "Кнопка «Подарок» открывает подбор для выбранного получателя, а не для текущего дарителя."
 
-  - id: US-D19
-    role: Даритель
-    goal: отметить итоговый подарок
-    benefit: закончить поиск
-    acceptance:
-      - подтверждение видно после обновления
-      - получатель не читает выбор
-    moscow: must
-    stage: P-FINAL
-    works: true
+  - id: D04
+    task_id: U-06
+    scenario_id: S-02
+    title: "Структура профиля получателя"
+    expected: "На разрешённой странице получателя доступны разделы интересов, предпочтений и ограничений."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [D03, R08]
+    story_ids: [US-D05, US-D06, US-D07]
+    test_cases: [TC-S02-NORMAL, TC-S02-FRIENDS]
+    story:
+      role: "Даритель"
+      goal: "увидеть интересы получателя"
+      benefit: "выбрать направление поиска"
+      acceptance:
+        - given: "У получателя опубликован профиль и дарителю открыт доступ."
+          when: "Даритель выбирает получателя и нажимает «Подарок» в списке друзей."
+          then: "На разрешённой странице получателя доступны разделы интересов, предпочтений и ограничений."
 
-volume:
-  - { id: D01, moscow: must, stage: P-CP1, works: true }
-  - { id: D02, moscow: could, stage: P-CP1, works: true, note: аккаунты masha/ilya/katya }
-  - { id: D03, moscow: must, stage: P-CP1, works: true }
-  - { id: D04, moscow: must, stage: P-CP1, works: true }
-  - { id: D05, moscow: must, stage: P-CP1, works: true }
-  - { id: D06, moscow: must, stage: P-CP1, works: true }
-  - { id: D07, moscow: must, stage: P-CP1, works: true }
-  - { id: D08, moscow: must, stage: P-CP1, works: true }
-  - { id: D09, moscow: should, stage: P-FINAL, works: false, mvp: D24 }
-  - { id: D10, moscow: must, stage: P-FINAL, works: true }
-  - { id: D11, moscow: must, stage: P-FINAL, works: true }
-  - { id: D12, moscow: must, stage: P-FINAL, works: true }
-  - { id: D13, moscow: should, stage: P-FINAL, works: true }
-  - { id: D14, moscow: should, stage: P-FINAL, works: true }
-  - { id: D15, moscow: must, stage: P-FINAL, works: true }
-  - { id: D16, moscow: could, stage: P-FINAL, works: false, mvp: D29 }
-  - { id: D17, moscow: could, stage: P-FINAL, works: false, mvp: D31 }
-  - { id: R01, moscow: must, stage: P-CP1, works: true }
-  - { id: R02, moscow: must, stage: P-CP1, works: true }
-  - { id: R03, moscow: must, stage: P-CP1, works: true }
-  - { id: R04, moscow: must, stage: P-CP1, works: true }
-  - { id: R05, moscow: must, stage: P-CP1, works: true }
-  - { id: R06, moscow: must, stage: P-CP1, works: true }
-  - { id: R07, moscow: must, stage: P-FINAL, works: true }
-  - { id: R08, moscow: must, stage: P-FINAL, works: true }
-  - { id: R09, moscow: should, stage: P-FINAL, works: false, mvp: R18 }
-  - { id: R10, moscow: could, stage: P-FINAL, works: false, mvp: X10 }
-  - { id: X05, moscow: must, stage: P-FINAL, works: true, issue: 126 }
-  - { id: D18, moscow: must, stage: MVP-CP1, works: false, note: Telegram Login и политика без demo_gift_access }
-  - { id: X09, moscow: must, stage: MVP-CP1, works: false }
-  - { id: X10, moscow: must, stage: MVP-CP1, works: false }
+  - id: D05
+    task_id: U-06
+    scenario_id: S-02
+    title: "Отображение интересов"
+    expected: "Даритель видит интерес, который получатель опубликовал в S-01."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [D04, R05]
+    story_ids: [US-D05]
+    test_cases: [TC-S02-NORMAL]
+    story:
+      role: "Даритель"
+      goal: "увидеть интересы получателя"
+      benefit: "выбрать направление поиска"
+      acceptance:
+        - given: "У получателя опубликован профиль и дарителю открыт доступ."
+          when: "Даритель выбирает получателя и нажимает «Подарок» в списке друзей."
+          then: "Даритель видит интерес, который получатель опубликовал в S-01."
+
+  - id: D06
+    task_id: U-06
+    scenario_id: S-02
+    title: "Отображение предпочтений и ограничений"
+    expected: "Даритель видит опубликованные предпочтения и ограничения получателя."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [D04, R08]
+    story_ids: [US-D06, US-D07]
+    test_cases: [TC-S02-NORMAL]
+    story:
+      role: "Даритель"
+      goal: "увидеть ограничения получателя"
+      benefit: "отсеять неподходящие подарки"
+      acceptance:
+        - given: "У получателя опубликован профиль и дарителю открыт доступ."
+          when: "Даритель выбирает получателя и нажимает «Подарок» в списке друзей."
+          then: "Даритель видит опубликованные предпочтения и ограничения получателя."
+
+  - id: D07
+    task_id: U-07
+    scenario_id: S-02
+    title: "Форма параметров подарка"
+    expected: "У дарителя открывается форма с поводом, бюджетом, форматом и дополнительными пожеланиями."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [D03]
+    story_ids: [US-D08, US-D09, US-D10, US-D11]
+    test_cases: [TC-S02-NORMAL, TC-S02-LIMIT]
+    story:
+      role: "Даритель"
+      goal: "указать дополнительные условия"
+      benefit: "сузить подбор"
+      acceptance:
+        - given: "Открыта форма подбора для получателя."
+          when: "Даритель задаёт повод, бюджет и формат из набора данных."
+          then: "У дарителя открывается форма с поводом, бюджетом, форматом и дополнительными пожеланиями."
+
+  - id: D08
+    task_id: U-07
+    scenario_id: S-02
+    title: "Выбор повода, бюджета и формата"
+    expected: "Выбранные повод, бюджет и формат передаются в новое задание подбора."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [D07]
+    story_ids: [US-D08, US-D09, US-D11]
+    test_cases: [TC-S02-NORMAL]
+    story:
+      role: "Даритель"
+      goal: "указать повод"
+      benefit: "подобрать идею к событию"
+      acceptance:
+        - given: "Открыта форма подбора для получателя."
+          when: "Даритель задаёт повод, бюджет и формат из набора данных."
+          then: "Выбранные повод, бюджет и формат передаются в новое задание подбора."
+
+  - id: D10
+    task_id: U-08
+    scenario_id: S-02
+    title: "Формирование подборки идей через LLM"
+    expected: "Воркер получает новые идеи от GigaChat. В ответе GET /api/gift-recipients/{recipient_id} поле recommendations.source равно llm."
+    stage: prototype
+    milestone: P-FINAL
+    priority: must
+    status: working
+    depends_on: [D08, R08, X04]
+    story_ids: [US-D12, US-D14]
+    archived_runs: [RUN-2026-11-28-UI]
+    test_cases: [TC-S02-NORMAL, TC-S02-RESUME, TC-S02-LLM, TC-S02-RETRY]
+    story:
+      role: "Даритель"
+      goal: "получить идеи с учётом профиля"
+      benefit: "начать выбор подарка с подходящих вариантов"
+      acceptance:
+        - given: "Есть опубликованный профиль, валидные условия и настроенный GigaChat."
+          when: "Даритель запускает подбор и ждёт завершения задания."
+          then: "Воркер получает новые идеи от GigaChat. В ответе GET /api/gift-recipients/{recipient_id} поле recommendations.source равно llm."
+    reference:
+      label: Запуск живой модели
+      url: README.md#запуск-для-показа
+
+  - id: D11
+    task_id: U-08
+    scenario_id: S-02
+    title: "Отображение рекомендованных подарков"
+    expected: "После завершения задания на странице появляются карточки с названием, пояснением и ориентировочной ценой."
+    stage: prototype
+    milestone: P-FINAL
+    priority: must
+    status: working
+    depends_on: [D10]
+    story_ids: [US-D12, US-D14]
+    archived_runs: [RUN-2026-11-28-UI]
+    test_cases: [TC-S02-NORMAL, TC-S02-RESUME, TC-S02-RETRY]
+    story:
+      role: "Даритель"
+      goal: "получить идеи с учётом профиля"
+      benefit: "начать выбор подарка с подходящих вариантов"
+      acceptance:
+        - given: "Есть опубликованный профиль, валидные условия и настроенный GigaChat."
+          when: "Даритель запускает подбор и ждёт завершения задания."
+          then: "После завершения задания на странице появляются карточки с названием, пояснением и ориентировочной ценой."
+
+  - id: D12
+    task_id: U-08
+    scenario_id: S-02
+    title: "Учёт данных профиля в рекомендациях"
+    expected: "В LLM передаются опубликованные сведения профиля и условия запроса, а идеи за пределами бюджета отфильтровываются."
+    stage: prototype
+    milestone: P-FINAL
+    priority: must
+    status: working
+    depends_on: [R08, D10]
+    story_ids: [US-D12, US-D14]
+    test_cases: [TC-S02-PROFILE-CONTEXT]
+    story:
+      role: "Даритель"
+      goal: "получить идеи с учётом профиля"
+      benefit: "начать выбор подарка с подходящих вариантов"
+      acceptance:
+        - given: "Есть опубликованный профиль, валидные условия и настроенный GigaChat."
+          when: "Даритель запускает подбор и ждёт завершения задания."
+          then: "В LLM передаются опубликованные сведения профиля и условия запроса, а идеи за пределами бюджета отфильтровываются."
+
+  - id: D13
+    task_id: U-10
+    scenario_id: S-02
+    title: "Сохранение вариантов"
+    expected: "Сохранённая карточка появляется в сохранениях дарителя для этого получателя. Повторное сохранение не дублирует идею."
+    stage: prototype
+    milestone: P-FINAL
+    priority: should
+    status: working
+    depends_on: [D11]
+    story_ids: [US-D16]
+    archived_runs: [RUN-2026-11-27-UI, RUN-2026-11-28-UI]
+    test_cases: [TC-S02-NORMAL, TC-S02-PRIVACY, TC-S02-PRIVACY-RETEST]
+    story:
+      role: "Даритель"
+      goal: "сохранить подходящую идею"
+      benefit: "вернуться к ней перед выбором"
+      acceptance:
+        - given: "Отображаются идеи текущей подборки."
+          when: "Даритель сохраняет карточку, меняет условия и запускает ещё один подбор."
+          then: "Сохранённая карточка появляется в сохранениях дарителя для этого получателя. Повторное сохранение не дублирует идею."
+    reference:
+      label: Сохранение идеи
+      url: README.md#прогон-1-маша-подбирает-подарок-илье
+
+  - id: D14
+    task_id: U-10
+    scenario_id: S-02
+    title: "Просмотр сохранённых идей"
+    expected: "Даритель открывает ранее сохранённую карточку после обновления и повторного подбора."
+    stage: prototype
+    milestone: P-FINAL
+    priority: should
+    status: working
+    depends_on: [D13]
+    story_ids: [US-D17]
+    archived_runs: [RUN-2026-11-28-UI]
+    test_cases: [TC-S02-PRIVACY, TC-S02-NORMAL, TC-S02-PRIVACY-RETEST]
+    story:
+      role: "Даритель"
+      goal: "открыть свои сохранённые идеи по получателю"
+      benefit: "сравнить варианты"
+      acceptance:
+        - given: "Отображаются идеи текущей подборки."
+          when: "Даритель сохраняет карточку, меняет условия и запускает ещё один подбор."
+          then: "Даритель открывает ранее сохранённую карточку после обновления и повторного подбора."
+    reference:
+      label: Повторное открытие сохранений
+      url: README.md#проверка-результата
+
+  - id: D15
+    task_id: U-11
+    scenario_id: S-02
+    title: "Выбор итогового подарка"
+    expected: "Даритель нажимает «Подтвердить подарок» и видит ту же карточку после обновления."
+    stage: prototype
+    milestone: P-FINAL
+    priority: must
+    status: working
+    depends_on: [D11]
+    story_ids: [US-D19]
+    archived_runs: [RUN-2026-11-27-UI, RUN-2026-11-28-UI]
+    test_cases: [TC-S02-PRIVACY, TC-S02-NORMAL, TC-S02-PRIVACY-RETEST]
+    story:
+      role: "Даритель"
+      goal: "подтвердить подарок"
+      benefit: "зафиксировать решение"
+      acceptance:
+        - given: "У дарителя есть карточка из актуальной подборки."
+          when: "Даритель выбирает карточку, подтверждает подарок и обновляет страницу."
+          then: "Даритель нажимает «Подтвердить подарок» и видит ту же карточку после обновления."
+
+  - id: R01
+    task_id: U-01
+    scenario_id: S-01
+    title: "Заполнение базовых данных и даты рождения"
+    expected: "Имя и корректная дата рождения сохраняются. Некорректная дата отклоняется без изменения профиля."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [X01]
+    story_ids: [US-R02, US-R04]
+    archived_runs: [RUN-2026-11-27-AUTO]
+    test_cases: [TC-S01-DATE, TC-S01-NORMAL]
+    story:
+      role: "Получатель"
+      goal: "указать дату рождения"
+      benefit: "дать друзьям дату для планирования подарка"
+      acceptance:
+        - given: "Получатель вошёл в демоаккаунт, профиль пустой или есть черновик."
+          when: "Получатель сохраняет имя и корректную дату рождения, затем отдельно проверяет отказ для несуществующей даты."
+          then: "Имя и корректная дата рождения сохраняются. Некорректная дата отклоняется без изменения профиля."
+
+  - id: R02
+    task_id: U-01
+    scenario_id: S-01
+    title: "Сохранение данных профиля в рамках демонстрационного запуска"
+    expected: "Введённые ответы черновика сохраняются и доступны после обновления страницы."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [R01]
+    story_ids: [US-R04]
+    test_cases: [TC-S01-NORMAL, TC-S01-DATE, TC-S01-PREVIEW]
+    story:
+      role: "Получатель"
+      goal: "сохранять изменения постепенно"
+      benefit: "продолжить анкету с места остановки"
+      acceptance:
+        - given: "Получатель вошёл в демоаккаунт, профиль пустой или есть черновик."
+          when: "Получатель вводит имя и дату рождения, выбирает интерес, переходит к следующему вопросу и обновляет страницу."
+          then: "Введённые ответы черновика сохраняются и доступны после обновления страницы."
+
+  - id: R03
+    task_id: U-01
+    scenario_id: S-01
+    title: "Выбор интересов"
+    expected: "В анкете можно выбрать интерес «чтение» и перейти с ним к следующему шагу."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [R01]
+    story_ids: [US-R05]
+    test_cases: [TC-S01-NORMAL]
+    story:
+      role: "Получатель"
+      goal: "указать интересы"
+      benefit: "помочь друзьям выбрать подарок"
+      acceptance:
+        - given: "Получатель вошёл в демоаккаунт, профиль пустой или есть черновик."
+          when: "Получатель вводит имя и дату рождения, выбирает интерес, переходит к следующему вопросу и обновляет страницу."
+          then: "В анкете можно выбрать интерес «чтение» и перейти с ним к следующему шагу."
+
+  - id: R04
+    task_id: U-03
+    scenario_id: S-01
+    title: "Сохранение интересов"
+    expected: "Выбранный интерес сохраняется при публикации профиля."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [R02, R03]
+    story_ids: [US-R05]
+    test_cases: [TC-S01-NORMAL]
+    story:
+      role: "Получатель"
+      goal: "указать интересы"
+      benefit: "помочь друзьям выбрать подарок"
+      acceptance:
+        - given: "В предпросмотре видны подтверждаемые интересы и предпочтения."
+          when: "Получатель нажимает «Сохранить профиль» и открывает его повторно."
+          then: "Выбранный интерес сохраняется при публикации профиля."
+
+  - id: R05
+    task_id: U-03
+    scenario_id: S-01
+    title: "Отображение интересов в профиле"
+    expected: "После повторного открытия опубликованного профиля виден сохранённый интерес."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [R04]
+    story_ids: [US-R05]
+    test_cases: [TC-S01-NORMAL]
+    story:
+      role: "Получатель"
+      goal: "указать интересы"
+      benefit: "помочь друзьям выбрать подарок"
+      acceptance:
+        - given: "В предпросмотре видны подтверждаемые интересы и предпочтения."
+          when: "Получатель нажимает «Сохранить профиль» и открывает его повторно."
+          then: "После повторного открытия опубликованного профиля виден сохранённый интерес."
+
+  - id: R06
+    task_id: U-02
+    scenario_id: S-01
+    title: "Базовый LLM-диалог для сбора предпочтений"
+    expected: "На шаге ограничений GigaChat возвращает подсказки по интересам, из которых получатель может выбрать вариант."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [R03, X04]
+    story_ids: [US-R09, US-R10]
+    archived_runs: [RUN-2026-11-28-UI]
+    test_cases: [TC-S01-NORMAL]
+    story:
+      role: "Получатель"
+      goal: "указать предпочитаемые типы подарков"
+      benefit: "помочь выбрать подходящий формат"
+      acceptance:
+        - given: "Получатель заполнил базовые данные, GigaChat настроен."
+          when: "Получатель указывает предпочтения, выбирает подходящее ограничение из подсказок GigaChat и открывает предпросмотр."
+          then: "На шаге ограничений GigaChat возвращает подсказки по интересам, из которых получатель может выбрать вариант."
+
+  - id: R07
+    task_id: U-02
+    scenario_id: S-01
+    title: "Определение предпочтений по ответам"
+    expected: "В предпросмотре показаны выбранные предпочтения и ограничения, опубликованный профиль до подтверждения не меняется."
+    stage: prototype
+    milestone: P-FINAL
+    priority: must
+    status: working
+    depends_on: [R06]
+    story_ids: [US-R09, US-R10, US-R11]
+    archived_runs: [RUN-2026-11-27-AUTO]
+    test_cases: [TC-S01-PREVIEW, TC-S01-NORMAL, TC-S01-REQUIRED]
+    story:
+      role: "Получатель"
+      goal: "сверить выводы по ответам"
+      benefit: "исправить ошибки до публикации"
+      acceptance:
+        - given: "Получатель заполнил базовые данные, GigaChat настроен."
+          when: "Получатель указывает предпочтения, выбирает подходящее ограничение из подсказок GigaChat и открывает предпросмотр."
+          then: "В предпросмотре показаны выбранные предпочтения и ограничения, опубликованный профиль до подтверждения не меняется."
+
+  - id: R08
+    task_id: U-03
+    scenario_id: S-01
+    title: "Сохранение сформированного профиля предпочтений"
+    expected: "После подтверждения предпросмотра те же предпочтения доступны в опубликованном профиле."
+    stage: prototype
+    milestone: P-FINAL
+    priority: must
+    status: working
+    depends_on: [R07, R02]
+    story_ids: [US-R09, US-R10, US-R11]
+    archived_runs: [RUN-2026-11-27-UI]
+    test_cases: [TC-S01-NORMAL, TC-S01-REQUIRED]
+    story:
+      role: "Получатель"
+      goal: "сверить выводы по ответам"
+      benefit: "исправить ошибки до публикации"
+      acceptance:
+        - given: "В предпросмотре видны подтверждаемые интересы и предпочтения."
+          when: "Получатель нажимает «Сохранить профиль» и открывает его повторно."
+          then: "После подтверждения предпросмотра те же предпочтения доступны в опубликованном профиле."
+
+  - id: X01
+    task_id: U-05
+    scenario_id: S-02
+    title: "Каркас проекта и стандартные команды установки, запуска и проверок (#122)"
+    expected: "По команде из корневого README открывается приложение, /health отвечает 200."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: []
+    story:
+      role: "Участник команды"
+      goal: "запустить прототип из чистой рабочей копии"
+      benefit: "воспроизвести показ по инструкции"
+      acceptance:
+        - given: "Docker Compose установлен, репозиторий открыт в корневом каталоге."
+          when: "Участник запускает приложение по корневому README и проверяет /health."
+          then: "По команде из корневого README открывается приложение, /health отвечает 200."
+    reference:
+      label: Локальный запуск
+      url: ../../README.md#локальный-запуск
+
+  - id: X02
+    task_id: U-08
+    scenario_id: S-02
+    title: "ADR по архитектуре и предварительному стеку"
+    expected: "ADR и C4 описывают App, API, Worker, PostgreSQL и GigaChat. В коде API передаёт выполнение подбора воркеру."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    kind: documentation
+    depends_on: [X01]
+    test_cases: [TC-S02-RESUME]
+    story:
+      role: "Участник команды"
+      goal: "сверить архитектурное решение с кодом"
+      benefit: "проследить прохождение подбора по компонентам"
+      acceptance:
+        - given: "Открыты ADR, C4 и код сданной версии."
+          when: "Участник прослеживает вызов подбора от API до воркера и внешней модели."
+          then: "ADR и C4 описывают App, API, Worker, PostgreSQL и GigaChat. В коде API передаёт выполнение подбора воркеру."
+    reference:
+      label: Решение об архитектуре
+      url: ../adr/0004-prototype-architecture.md
+
+  - id: X03
+    task_id: U-08
+    scenario_id: S-02
+    title: "Дизайн базовых сценариев LLM-диалога и структуры ответа"
+    expected: "Контракт и промпты определяют входы анкеты и подбора, а ответ преобразуется в карточки с названием, пояснением, форматом и ценой."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    kind: documentation
+    depends_on: [X02]
+    story:
+      role: "Участник команды"
+      goal: "сверить контракт вызова LLM"
+      benefit: "воспроизвести структуру входа и результата"
+      acceptance:
+        - given: "Открыты описание адаптера, промпты и код."
+          when: "Участник сверяет входы анкеты и подбора с валидацией ответа."
+          then: "Контракт и промпты определяют входы анкеты и подбора, а ответ преобразуется в карточки с названием, пояснением, форматом и ценой."
+    reference:
+      label: Контракт LLM
+      url: llm.md
+
+  - id: X04
+    task_id: U-08
+    scenario_id: S-02
+    title: "Заменяемый адаптер реальной LLM и обработка её ошибок"
+    expected: "Анкета и подбор вызывают GigaChat через адаптер. Некорректный ответ не перезаписывает подтверждённый выбор."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    depends_on: [X02, X03]
+    archived_runs: [RUN-2026-11-27-AUTO, RUN-2026-11-28-UI]
+    test_cases: [TC-S02-LLM, TC-S02-RETRY]
+    story:
+      role: "Даритель"
+      goal: "получить результат от реальной LLM и сохранить прежний выбор при сбое"
+      benefit: "продолжить сценарий после отказа модели"
+      acceptance:
+        - given: "Есть сохранённый выбор, доступ к профилю и настроенный провайдер."
+          when: "Даритель запускает живой подбор, затем отдельно проверяет обработку некорректного ответа."
+          then: "Анкета и подбор вызывают GigaChat через адаптер. Некорректный ответ не перезаписывает подтверждённый выбор."
+    reference:
+      label: Реализация адаптера
+      url: llm.md
+
+  - id: X05
+    task_id: U-09
+    scenario_id: S-02
+    title: "Базовая и расширенная валидация, ошибки и ключевые edge cases"
+    expected: "Запрос с 301 символом в пожеланиях возвращает 422 без задания. Ошибочная анкета не публикуется."
+    stage: prototype
+    milestone: P-FINAL
+    priority: must
+    status: working
+    depends_on: [R08, D08, D10]
+    archived_runs: [RUN-2026-11-27-AUTO]
+    test_cases: [TC-S02-LIMIT, TC-S01-DATE, TC-S01-REQUIRED, TC-S02-LLM, TC-S02-RETRY]
+    story:
+      role: "Получатель и даритель"
+      goal: "получить отказ при невалидных данных"
+      benefit: "сохранить прежнее состояние профиля и подбора"
+      acceptance:
+        - given: "Открыты анкета и форма подбора."
+          when: "Получатель отправляет неверную анкету, а даритель — пожелание из 301 символа."
+          then: "Запрос с 301 символом в пожеланиях возвращает 422 без задания. Ошибочная анкета не публикуется."
+
+  - id: X06
+    task_id: U-11
+    scenario_id: S-02
+    title: "Законченный UX основного демонстрационного потока"
+    expected: "Профиль публикуется, а два разных дарителя проходят подбор и повторно открывают свой результат."
+    stage: prototype
+    milestone: P-FINAL
+    priority: must
+    status: working
+    depends_on: [X05, R08, D15]
+    archived_runs: [RUN-2026-11-27-UI, RUN-2026-11-28-UI]
+    test_cases: [TC-S02-NORMAL]
+    story:
+      role: "Получатель и даритель"
+      goal: "пройти полный сценарий на двух наборах данных"
+      benefit: "проверить готовность прототипа к демонстрации"
+      acceptance:
+        - given: "Есть три демоаккаунта и настроенный GigaChat."
+          when: "Получатель публикует профиль, два дарителя выполняют S-02."
+          then: "Профиль публикуется, а два разных дарителя проходят подбор и повторно открывают свой результат."
+
+  - id: X07
+    task_id: U-05
+    scenario_id: S-02
+    title: "Production-конфигурация Docker Compose и документация развёртывания"
+    expected: "Production Compose применяет миграции без демопосева, запускает API и воркер. /health отвечает 200."
+    stage: prototype
+    milestone: P-FINAL
+    priority: must
+    status: working
+    depends_on: [X01]
+    test_cases: [TC-X07-PRODUCTION]
+    story:
+      role: "Участник команды"
+      goal: "развернуть приложение по production-инструкции"
+      benefit: "проверить запуск без демоданных"
+      acceptance:
+        - given: "Есть чистый том базы и окружение из инструкции."
+          when: "Участник запускает production Compose и проверяет миграции, воркер и /health."
+          then: "Production Compose применяет миграции без демопосева, запускает API и воркер. /health отвечает 200."
+    reference:
+      label: Развёртывание
+      url: ../../deploy/production.md
+
+  - id: X17
+    task_id: U-08
+    scenario_id: S-02
+    title: "Дополнение и уточнение требований проекта (#139)"
+    expected: "В ТЗ и плане зафиксированы согласованные на RAT-PoC требования, этапы и условия приёмки."
+    stage: prototype
+    milestone: P-CP1
+    priority: must
+    status: working
+    kind: documentation
+    depends_on: []
+    story:
+      role: "Участник команды"
+      goal: "найти согласованный объём и ограничения"
+      benefit: "сверять реализацию с принятыми требованиями"
+      acceptance:
+        - given: "Доступны материалы MR !4."
+          when: "Участник сверяет ТЗ и план на согласованной версии."
+          then: "В ТЗ и плане зафиксированы согласованные на RAT-PoC требования, этапы и условия приёмки."
+    reference:
+      label: Согласованные уточнения RAT-PoC
+      url: https://git.miem.hse.ru/alsaks/gift-service/-/merge_requests/4
+
+  - id: D18
+    task_id: U-14
+    scenario_id: S-02
+    title: "Поиск зарегистрированных пользователей"
+    expected: "Пользователь Telegram находит другого зарегистрированного пользователя по доступным данным."
+    stage: mvp
+    milestone: MVP-CP1
+    priority: must
+    status: partial
+    depends_on: [X09]
+    story_ids: [US-D01]
+    story:
+      role: "Даритель"
+      goal: "найти получателя и открыть разрешённый профиль"
+      benefit: "получить контекст для подбора"
+      acceptance:
+        - given: "Два пользователя вошли через Telegram, дружба ещё не подтверждена."
+          when: "Первый находит второго и отправляет запрос, второй принимает или отклоняет его."
+          then: "Пользователь Telegram находит другого зарегистрированного пользователя по доступным данным."
+
+  - id: X08
+    task_id: U-15
+    scenario_id: S-01
+    title: "Постоянная модель данных в PostgreSQL и миграции"
+    expected: "Данные переживают перезапуск, миграции сохраняют ранее записанные профили и подборки."
+    stage: mvp
+    milestone: MVP-CP1
+    priority: must
+    status: partial
+    depends_on: [X02]
+    story:
+      role: "Пользователь"
+      goal: "сохранить профиль и подборку между перезапусками"
+      benefit: "продолжить работу с теми же данными"
+      acceptance:
+        - given: "Данные сохранены в PostgreSQL."
+          when: "Выполняется миграция и перезапуск, после чего пользователь снова открывает данные."
+          then: "Данные переживают перезапуск, миграции сохраняют ранее записанные профили и подборки."
+    reference:
+      label: План или задача
+      url: https://git.miem.hse.ru/alsaks/gift-service/-/issues/132
+
+  - id: X09
+    task_id: U-13
+    scenario_id: S-02
+    title: "Telegram Login и cookie-сессия"
+    expected: "Авторизация через Telegram открывает личный профиль через cookie-сессию."
+    stage: mvp
+    milestone: MVP-CP1
+    priority: must
+    status: planned
+    depends_on: [X08]
+    story_ids: [US-U01]
+    story:
+      role: "Пользователь"
+      goal: "войти через Telegram"
+      benefit: "пользоваться своим аккаунтом без отдельного пароля"
+      acceptance:
+        - given: "Есть тестовая Telegram-учётная запись."
+          when: "Пользователь завершает Telegram Login."
+          then: "Авторизация через Telegram открывает личный профиль через cookie-сессию."
+
+  - id: X10
+    task_id: U-14
+    scenario_id: S-02
+    title: "Запрос, подтверждение и отклонение дружбы; доступ только друзьям"
+    expected: "Запрос можно принять или отклонить. После прекращения дружбы полный профиль и новый подбор недоступны."
+    stage: mvp
+    milestone: MVP-CP1
+    priority: must
+    status: partial
+    depends_on: [X08, X09, D18]
+    story_ids: [US-U02, US-U03, US-U04]
+    story:
+      role: "Пользователь"
+      goal: "открывать полный профиль только друзьям"
+      benefit: "защитить предпочтения"
+      acceptance:
+        - given: "Два пользователя вошли через Telegram, дружба ещё не подтверждена."
+          when: "Первый находит второго и отправляет запрос, второй принимает или отклоняет его."
+          then: "Запрос можно принять или отклонить. После прекращения дружбы полный профиль и новый подбор недоступны."
+
+  - id: X19
+    task_id: U-15
+    scenario_id: S-01
+    title: "Подтверждение записей, безопасные повторы и конфликты версий (#141)"
+    expected: "Успех записи подтверждается после фиксации в БД. Повтор не создаёт дубль, конфликт версий сохраняет ввод."
+    stage: mvp
+    milestone: MVP-CP1
+    priority: must
+    status: planned
+    depends_on: [X08, X09]
+    story_ids: [US-R04, US-R07, US-R08, US-R09, US-R10, US-D16, US-D17, US-D19, US-D20, US-D24, US-U04]
+    story:
+      role: "Получатель"
+      goal: "сохранять изменения постепенно"
+      benefit: "продолжить анкету с места остановки"
+      acceptance:
+        - given: "Владелец вошёл в аккаунт, PostgreSQL доступна."
+          when: "Владелец меняет интересы, повторяет запись и открывает профиль после перезапуска."
+          then: "Успех записи подтверждается после фиксации в БД. Повтор не создаёт дубль, конфликт версий сохраняет ввод."
+
+mvp:
+  checkpoint:
+    id: MVP-CP1
+    date: "2026-12-19"
+    feature_ids: [X08, X09, D18, X10, X19]
+    expected: |
+      Два пользователя входят через Telegram. Первый находит второго, отправляет
+      запрос и видит полный профиль только после принятия. После прекращения дружбы
+      полный профиль и новый подбор недоступны. Владелец редактирует профиль,
+      обновляет интересы и видит сохранённые изменения после перезапуска.
+      Повтор сохранения не создаёт дубль, конфликт версий сохраняет введённые данные.
+  architecture_changes:
+    - feature_ids: [X08]
+      description: Использовать PostgreSQL для постоянных учётных записей, профилей и предпочтений и проверить совместимость миграций.
+    - feature_ids: [X09]
+      description: Связать постоянную учётную запись с Telegram Login и серверной cookie-сессией.
+    - feature_ids: [D18, X10]
+      description: Искать зарегистрированных пользователей и определять доступ через серверную проверку дружбы без опоры на демопосев.
+    - feature_ids: [X19]
+      description: Подтверждать записи после фиксации в PostgreSQL, проверять версии и обеспечивать безопасные повторы.
+  later:
+    MVP-CP2: Расширенный подбор, управление доступом к профилю и уведомления.
+    MVP-FINAL: История подарков, анонимная координация дарителей, удаление данных и резервные копии.
+    MUP: Расширение профиля и персонализации, автономные черновики, резервные сценарии при сбое LLM.
+  full_plan: docs/plan.md

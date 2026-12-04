@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Карта сценариев — Презентик</title>
+  <title>Карта USM — Презентик</title>
   <link rel="stylesheet" href="assets/css/site.css" />
 </head>
 <body>
   <header class="site-header">
-    <div class="wrap inner">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Презентик</a>
+    <div class="wrap-wide inner">
+      <a class="brand" href="index.html">Презентик</a>
       <nav class="nav" aria-label="Разделы">
         <a href="index.html">Обзор</a>
         <a href="defense.html">Защита</a>
@@ -20,124 +20,42 @@
       </nav>
     </div>
   </header>
+  <main class="wrap-wide">
 
-  <main class="wrap">
     <section class="hero">
-      <p class="kicker">usm.yaml · схема</p>
-      <h1>Карта сценариев</h1>
-      <p class="lead">
-        User Story Map из <code>usm.yaml</code>: два сценария, stories с Moscow,
-        объём задач по этапам. Milestone <code>P-FINAL</code>.
-      </p>
+      <p class="kicker">usm.yaml · main_scenario S-02</p>
+      <h1>Карта USM</h1>
+      <p class="lead">Читайте слева направо. Колонки — действия пользователя, ряды — этап. Статус на карточке — состояние функции в сервисе.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="#scheme">К схеме</a>
-        <a class="btn btn-ghost" href="#volume">Объём</a>
-        <a class="btn btn-ghost" href="#yaml">YAML</a>
+        <a class="btn btn-ghost" href="raw/usm.yaml" target="_blank" rel="noopener">Посмотреть исходник</a>
+        <a class="btn btn-ghost" href="raw/usm.yaml" download>Скачать файл</a>
       </div>
     </section>
-
-    <section class="section" id="scheme">
-      <div class="scheme-root">
-        <div class="scheme-hub">Презентик · P-FINAL</div>
-        <div class="scheme-fork" aria-hidden="true"></div>
-        <div class="scheme-cols">
-          <article class="scheme-col">
-            <header>
-              <p class="scheme-id">S-01</p>
-              <h2>Получатель собирает профиль</h2>
-              <p class="muted">заполнить анкету и зафиксировать предпочтения</p>
-            </header>
-            <ul class="scheme-stories">
-              <li class="ok"><span class="sid">US-R04</span><span class="sm">must</span><span>ответы по шагам</span></li>
-              <li class="ok"><span class="sid">US-R05</span><span class="sm">must</span><span>интересы</span></li>
-              <li class="ok"><span class="sid">US-R10</span><span class="sm">must</span><span>нежелательное</span></li>
-              <li class="ok"><span class="sid">US-R09</span><span class="sm">must</span><span>типы подарков</span></li>
-              <li class="ok"><span class="sid">US-R11</span><span class="sm">must</span><span>сводка</span></li>
-              <li class="ghost"><span class="sid">US-R02</span><span class="sm">—</span><span>в сценарии, без карточки</span></li>
-            </ul>
-            <footer>
-              <span class="pill pill-ok">works</span>
-              задачи R01–R08 · кейсы DATE / REQUIRED / PREVIEW
-            </footer>
-          </article>
-
-          <article class="scheme-col">
-            <header>
-              <p class="scheme-id">S-02</p>
-              <h2>Даритель подбирает подарок</h2>
-              <p class="muted">идеи по профилю друга и зафиксированный выбор</p>
-            </header>
-            <ul class="scheme-stories">
-              <li class="ok"><span class="sid">US-D01</span><span class="sm">must</span><span>найти получателя</span></li>
-              <li class="ok"><span class="sid">US-D12</span><span class="sm">must</span><span>несколько идей</span></li>
-              <li class="ok"><span class="sid">US-D14</span><span class="sm">must</span><span>бюджет</span></li>
-              <li class="should"><span class="sid">US-D16</span><span class="sm">should</span><span>сохранить идеи</span></li>
-              <li class="ok"><span class="sid">US-D19</span><span class="sm">must</span><span>итоговый подарок</span></li>
-              <li class="ghost"><span class="sid">D05–D09, D17</span><span class="sm">—</span><span>в сценарии, без карточки</span></li>
-            </ul>
-            <footer>
-              <span class="pill pill-ok">works</span>
-              задачи D01–D15 · кейсы LIMIT / ACCESS / LLM / PRIVACY / RETRY / FRIENDS
-            </footer>
-          </article>
-        </div>
-      </div>
-      <p class="scheme-legend muted">
-        <span class="swatch ok"></span> works ·
-        <span class="swatch should"></span> should ·
-        <span class="swatch ghost"></span> только ссылка в сценарии
-      </p>
+    <section class="section">
+      <div class="usm-tabs"><button type="button" class="usm-tab is-active" data-act="A-01">Заполнить и опубликовать профиль</button><button type="button" class="usm-tab" data-act="A-02">Подобрать подарок</button><button type="button" class="usm-tab" data-act="A-03">Сохранить идеи и зафиксировать выбор</button><button type="button" class="usm-tab" data-act="A-04">Управлять профилем и дружбой в MVP</button></div>
+      <div class="usm-panel is-active" data-act="A-01"><div class="usm-board"><div class="usm-col"><header><span class="usm-task">U-01</span><h3>Войти и заполнить базовые данные и интересы</h3><p class="muted">Получатель</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>R01</code><span class="prio">Must have</span></div><p>Заполнение базовых данных и даты рождения</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>R02</code><span class="prio">Must have</span></div><p>Сохранение данных профиля в рамках демонстрационного запуска</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>R03</code><span class="prio">Must have</span></div><p>Выбор интересов</p><span class="st st-on">Работает</span></article></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div><div class="usm-col"><header><span class="usm-task">U-02</span><h3>Указать предпочтения и проверить ответы</h3><p class="muted">Получатель</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>R06</code><span class="prio">Must have</span></div><p>Базовый LLM-диалог для сбора предпочтений</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>R07</code><span class="prio">Must have</span></div><p>Определение предпочтений по ответам</p><span class="st st-on">Работает</span></article></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div><div class="usm-col"><header><span class="usm-task">U-03</span><h3>Опубликовать профиль</h3><p class="muted">Получатель</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>R04</code><span class="prio">Must have</span></div><p>Сохранение интересов</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>R05</code><span class="prio">Must have</span></div><p>Отображение интересов в профиле</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>R08</code><span class="prio">Must have</span></div><p>Сохранение сформированного профиля предпочтений</p><span class="st st-on">Работает</span></article></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div></div></div><div class="usm-panel" data-act="A-02"><div class="usm-board"><div class="usm-col"><header><span class="usm-task">U-05</span><h3>Войти</h3><p class="muted">Даритель</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>X01</code><span class="prio">Must have</span></div><p>Каркас проекта и стандартные команды установки, запуска и проверок (#122)</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>X07</code><span class="prio">Must have</span></div><p>Production-конфигурация Docker Compose и документация развёртывания</p><span class="st st-on">Работает</span></article></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div><div class="usm-col"><header><span class="usm-task">U-06</span><h3>Открыть профиль получателя</h3><p class="muted">Даритель</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>D01</code><span class="prio">Must have</span></div><p>Экран поиска получателя</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>D03</code><span class="prio">Must have</span></div><p>Переход в профиль получателя</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>D04</code><span class="prio">Must have</span></div><p>Структура профиля получателя</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>D05</code><span class="prio">Must have</span></div><p>Отображение интересов</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>D06</code><span class="prio">Must have</span></div><p>Отображение предпочтений и ограничений</p><span class="st st-on">Работает</span></article></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div><div class="usm-col"><header><span class="usm-task">U-07</span><h3>Указать условия подбора</h3><p class="muted">Даритель</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>D07</code><span class="prio">Must have</span></div><p>Форма параметров подарка</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>D08</code><span class="prio">Must have</span></div><p>Выбор повода, бюджета и формата</p><span class="st st-on">Работает</span></article></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div><div class="usm-col"><header><span class="usm-task">U-08</span><h3>Получить идеи</h3><p class="muted">Даритель</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>D10</code><span class="prio">Must have</span></div><p>Формирование подборки идей через LLM</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>D11</code><span class="prio">Must have</span></div><p>Отображение рекомендованных подарков</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>D12</code><span class="prio">Must have</span></div><p>Учёт данных профиля в рекомендациях</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>X02</code><span class="prio">Must have</span></div><p>ADR по архитектуре и предварительному стеку</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>X03</code><span class="prio">Must have</span></div><p>Дизайн базовых сценариев LLM-диалога и структуры ответа</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>X04</code><span class="prio">Must have</span></div><p>Заменяемый адаптер реальной LLM и обработка её ошибок</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>X17</code><span class="prio">Must have</span></div><p>Дополнение и уточнение требований проекта (#139)</p><span class="st st-on">Работает</span></article></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div><div class="usm-col"><header><span class="usm-task">U-09</span><h3>Проверить реакцию на неверные данные</h3><p class="muted">Даритель</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>X05</code><span class="prio">Must have</span></div><p>Базовая и расширенная валидация, ошибки и ключевые edge cases</p><span class="st st-on">Работает</span></article></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div></div></div><div class="usm-panel" data-act="A-03"><div class="usm-board"><div class="usm-col"><header><span class="usm-task">U-10</span><h3>Сохранить и открыть идею</h3><p class="muted">Даритель</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>D13</code><span class="prio">Should have</span></div><p>Сохранение вариантов</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>D14</code><span class="prio">Should have</span></div><p>Просмотр сохранённых идей</p><span class="st st-on">Работает</span></article></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div><div class="usm-col"><header><span class="usm-task">U-11</span><h3>Подтвердить и повторно открыть подарок</h3><p class="muted">Даритель</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>D15</code><span class="prio">Must have</span></div><p>Выбор итогового подарка</p><span class="st st-on">Работает</span></article><article class="usm-card"><div class="usm-card-top"><code>X06</code><span class="prio">Must have</span></div><p>Законченный UX основного демонстрационного потока</p><span class="st st-on">Работает</span></article></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div></div></div><div class="usm-panel" data-act="A-04"><div class="usm-board"><div class="usm-col"><header><span class="usm-task">U-13</span><h3>Войти через Telegram</h3><p class="muted">Пользователь</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>X09</code><span class="prio">Must have</span></div><p>Telegram Login и cookie-сессия</p><span class="st st-off">Запланировано</span></article></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div><div class="usm-col"><header><span class="usm-task">U-14</span><h3>Найти пользователя и установить дружбу</h3><p class="muted">Пользователь</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>D18</code><span class="prio">Must have</span></div><p>Поиск зарегистрированных пользователей</p><span class="st st-part">Частично</span></article><article class="usm-card"><div class="usm-card-top"><code>X10</code><span class="prio">Must have</span></div><p>Запрос, подтверждение и отклонение дружбы; доступ только друзьям</p><span class="st st-part">Частично</span></article></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div><div class="usm-col"><header><span class="usm-task">U-15</span><h3>Изменить профиль и проверить сохранение</h3><p class="muted">Пользователь</p></header><div class="usm-row"><div class="usm-row-label">Прототип</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div><div class="usm-row"><div class="usm-row-label">MVP</div><div class="usm-row-cards"><article class="usm-card"><div class="usm-card-top"><code>X08</code><span class="prio">Must have</span></div><p>Постоянная модель данных в PostgreSQL и миграции</p><span class="st st-part">Частично</span></article><article class="usm-card"><div class="usm-card-top"><code>X19</code><span class="prio">Must have</span></div><p>Подтверждение записей, безопасные повторы и конфликты версий (#141)</p><span class="st st-off">Запланировано</span></article></div></div><div class="usm-row"><div class="usm-row-label">MUP</div><div class="usm-row-cards"><p class="usm-empty">—</p></div></div></div></div></div>
     </section>
-
-    <section class="section" id="volume">
-      <h2 class="section-title">Объём задач</h2>
-      <div class="vol-track">
-        <div class="vol-stage">
-          <h3>P-CP1</h3>
-          <div class="vol-chips">
-            <span class="chip on">D01–D08</span>
-            <span class="chip on">R01–R06</span>
-            <span class="chip on soft">D02 could</span>
-          </div>
-        </div>
-        <div class="vol-arrow" aria-hidden="true">→</div>
-        <div class="vol-stage">
-          <h3>P-FINAL</h3>
-          <div class="vol-chips">
-            <span class="chip on">D10–D15</span>
-            <span class="chip on">R07–R08</span>
-            <span class="chip on">X05</span>
-            <span class="chip off">D09 D16 D17</span>
-            <span class="chip off">R09 R10</span>
-          </div>
-        </div>
-        <div class="vol-arrow" aria-hidden="true">→</div>
-        <div class="vol-stage">
-          <h3>MVP-CP1</h3>
-          <div class="vol-chips">
-            <span class="chip off">D18</span>
-            <span class="chip off">X09</span>
-            <span class="chip off">X10</span>
-          </div>
-          <p class="muted vol-note">19.12.2026 · Telegram Login, без demo_gift_access</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="yaml">
+    <section class="section">
       <details class="card yaml-details">
-        <summary>
-          <span>Исходник · usm.yaml</span>
-          <a href="raw/usm.yaml" download onclick="event.stopPropagation()">скачать</a>
-        </summary>
+        <summary><span>Исходник · usm.yaml</span></summary>
         <pre class="yaml-source" data-yaml-src="raw/usm.yaml"></pre>
       </details>
     </section>
-  </main>
 
-  <footer class="site-footer">
-    <div class="wrap">Карта из docs/prototype/usm.yaml · схема без CDN</div>
-  </footer>
+  </main>
+  <footer class="site-footer"><div class="wrap-wide">Презентик</div></footer>
   <script src="assets/js/yaml-view.js" defer></script>
+  <script>
+    document.querySelectorAll(".usm-tab").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-act");
+        document.querySelectorAll(".usm-tab").forEach(function (b) { b.classList.toggle("is-active", b === btn); });
+        document.querySelectorAll(".usm-panel").forEach(function (p) {
+          p.classList.toggle("is-active", p.getAttribute("data-act") === id);
+        });
+      });
+    });
+  </script>
+
 </body>
 </html>

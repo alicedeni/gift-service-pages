@@ -1,69 +1,76 @@
-version: 1
-scenario: S-02
-title: Даритель подбирает и выбирает подарок
-source_map: docs/prototype/usm.yaml
-workspace: docs/prototype/architecture/workspace.dsl
-
-# Идентификаторы контейнеров совпадают с workspace.dsl:
-# presentik.web | presentik.api | presentik.worker | presentik.database | gigachat
+scenario_id: S-02
+precondition: Даритель открывает локальный стенд. Профиль получателя опубликован, дружба подтверждена, GigaChat настроен.
+expected: Даритель получает идеи, сохраняет карточку, подтверждает подарок и видит тот же выбор после обновления страницы.
 
 steps:
   - id: login
-    actor: Даритель (masha)
-    action: Входит по логину и паролю
-    containers: [presentik.web, presentik.api, presentik.database]
-    protocol: HTTP + cookie
-    budget: без LLM
-    notes: POST /api/session
+    container: web
+    action: Даритель вводит логин и пароль на /login. Клиент отправляет POST /api/session.
+
+  - id: create-session
+    container: api
+    action: API проверяет учётные данные, сохраняет сессию в PostgreSQL и возвращает cookie.
 
   - id: open-friend
-    actor: Даритель
-    action: Открывает Илью из «Друзья» или списка получателей
-    containers: [presentik.web, presentik.api, presentik.database]
-    protocol: HTTP REST
-    budget: без LLM
-    notes: GET /api/friends или GET /api/gift-recipients/{id}; доступ — дружба или demo_gift_access
+    container: web
+    action: Даритель открывает «Друзья» и нажимает «Подарок» рядом с получателем. Клиент отправляет GET /api/gift-recipients/{recipient_id}.
+
+  - id: read-profile
+    container: api
+    action: API проверяет сессию, дружбу или деморазрешение и видимость профиля. Возвращает опубликованные данные получателя и состояние подбора.
+
+  - id: send-conditions
+    container: web
+    action: Даритель задаёт повод, бюджет и формат и нажимает «Подобрать». Клиент отправляет POST /api/gift-recipients/{recipient_id}/recommendations.
 
   - id: enqueue-pick
-    actor: Даритель
-    action: Задаёт повод и бюджет, жмёт «Подобрать»
-    containers: [presentik.web, presentik.api, presentik.database]
-    protocol: HTTP REST
-    budget: ответ сразу 202 queued; задание живёт 120 с
-    adr: docs/adr/0003-queued-giver-recommendations.md
-    notes: POST /api/gift-recipients/{id}/recommendations → background_jobs
+    container: api
+    action: API проверяет сессию и право на подбор и передаёт условия для постановки задания по паре даритель–получатель.
+
+  - id: store-job
+    container: database
+    action: PostgreSQL хранит условия и статус задания в background_jobs. Для пары допускается одно активное задание.
+
+  - id: acknowledge-job
+    container: api
+    action: После записи задания API отвечает HTTP 202 с идентификатором задания.
+
+  - id: claim-job
+    container: worker
+    action: Воркер забирает задание из PostgreSQL и загружает актуальный профиль получателя.
 
   - id: worker-generate
-    actor: Система
-    action: Воркер забирает задание и вызывает модель
-    containers: [presentik.worker, presentik.database, gigachat]
-    protocol: SQL + HTTPS REST JSON
-    budget: опрос 2 с, lease 90 с, вызов LLM до 60 с
-    adr: docs/adr/0003-queued-giver-recommendations.md
-    notes: generate_gift_ideas через llm.provider
+    container: worker
+    action: Воркер через адаптер отправляет GigaChat разрешённый контекст и условия, проверяет ответ, бюджет и формат идей.
+
+  - id: store-result
+    container: database
+    action: PostgreSQL в одной транзакции сохраняет подборку и отмечает задание завершённым после проверки актуальности попытки воркера.
+
+  - id: poll-result
+    container: web
+    action: Клиент запрашивает состояние подбора. Опрос начинается после ответа 202 и может идти, пока воркер работает. После закрытия вкладки клиент делает тот же GET при повторном открытии страницы.
+
+  - id: read-result
+    container: api
+    action: API находит задание и подборку по дарителю из сессии и выбранному получателю. Возвращает статус и карточки завершённого подбора.
 
   - id: show-ideas
-    actor: Даритель
-    action: Видит карточки после опроса статуса
-    containers: [presentik.web, presentik.api, presentik.database]
-    protocol: HTTP REST
-    budget: первый опрос ~700 мс, далее ~1,5 с
-    notes: GET /api/gift-recipients/{id}
+    container: web
+    action: Клиент показывает идеи с пояснениями и ориентировочными ценами.
 
   - id: save-and-choose
-    actor: Даритель
-    action: Сохраняет идеи и подтверждает итоговый подарок
-    containers: [presentik.web, presentik.api, presentik.database]
-    protocol: HTTP REST
-    budget: без LLM
-    adr: docs/adr/0002-private-giver-selection.md
-    notes: PUT saved-ideas, PUT choice; получателю 404
+    container: web
+    action: Даритель сохраняет идею и подтверждает подарок. Клиент передаёт версию подборки и идентификатор идеи через PUT saved-ideas и PUT choice.
 
-  - id: privacy-check
-    actor: Получатель (ilya)
-    action: Пытается прочитать сохранения и выбор Маши
-    containers: [presentik.web, presentik.api, presentik.database]
-    protocol: HTTP REST
-    budget: без LLM
-    adr: docs/adr/0002-private-giver-selection.md
-    notes: ожидаемый отказ 404
+  - id: validate-choice
+    container: api
+    action: API определяет владельца по сессии и проверяет принадлежность идеи актуальной подборке этой пары.
+
+  - id: store-choice
+    container: database
+    action: PostgreSQL хранит снимки сохранённых идей и подтверждённого подарка по паре даритель–получатель.
+
+  - id: reopen-choice
+    container: web
+    action: После обновления страницы клиент снова загружает подбор и выбор через GET /api/gift-recipients/{recipient_id} и сохранения через GET /api/gift-recipients/{recipient_id}/saved-ideas. Даритель видит свою карточку в обоих блоках.

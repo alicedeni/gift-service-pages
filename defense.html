@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Защита прототипа — Презентик</title>
+  <title>Защита — Презентик</title>
   <link rel="stylesheet" href="assets/css/site.css" />
 </head>
 <body>
   <header class="site-header">
     <div class="wrap inner">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Презентик</a>
+      <a class="brand" href="index.html">Презентик</a>
       <nav class="nav" aria-label="Разделы">
         <a href="index.html">Обзор</a>
         <a href="defense.html" aria-current="page">Защита</a>
@@ -20,114 +20,75 @@
       </nav>
     </div>
   </header>
-
   <main class="wrap">
+
     <section class="hero">
-      <p class="kicker">docs/prototype/README.md</p>
-      <h1>Сценарий показа S-02</h1>
-      <p class="lead">
-        Даритель (Маша) находит Илью в друзьях, запускает подбор, сохраняет идеи
-        и подтверждает подарок. Получатель не видит выбора дарителя.
-      </p>
+      <p class="kicker">main_scenario · S-02</p>
+      <h1>Порядок показа</h1>
+      <p class="lead">Два прогона с разными данными и ролями. После обновления каждый даритель видит свой выбор; получатель — нет.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="screens.html">Скрины</a>
-        <a class="btn btn-ghost" href="raw/prototype-README.md" download>Скачать README</a>
+        <a class="btn" href="screens.html">Скрины</a>
+        <a class="btn btn-ghost" href="raw/prototype-README.md" download>README.md</a>
       </div>
     </section>
-
     <section class="section">
       <div class="card">
         <h2>Подготовка</h2>
         <ol class="steps">
-          <li>
-            <b>Поднять стенд</b>
-            <span class="muted"><code>docker compose up --build</code> · http://localhost:8020</span>
-          </li>
-          <li>
-            <b>Проверить процесс</b>
-            <span class="muted"><code>GET /health</code> · при необходимости <code>GET /api/gigachat/status</code></span>
-          </li>
-          <li>
-            <b>Учётки</b>
-            <span class="muted">Маша <code>masha</code> / <code>masha-demo</code>, Илья <code>ilya</code> / <code>ilya-demo</code></span>
-          </li>
+          <li><b>Compose + GigaChat</b><span class="muted"><code>docker compose up --build</code> · <code>/health</code> и <code>/api/gigachat/status</code></span></li>
+          <li><b>Три сессии браузера</b><span class="muted">Маша, Илья, Катя</span></li>
+          <li><b>Анкета Кати</b><span class="muted">Катя, 29.02.2000, Работаю, чтение, практичность, минималистичный; подсказка LLM → сохранить профиль</span></li>
         </ol>
       </div>
-
       <div class="card">
-        <h2>Показ</h2>
-        <ol class="steps">
-          <li>
-            <b>Вход Маши</b>
-            <span class="muted">На главной — блок «Друзья» с Ильёй и кнопкой «Подарок» в одной строке на десктопе.</span>
-          </li>
-          <li>
-            <b>Открыть подбор</b>
-            <span class="muted">Профиль Ильи виден после дружбы / демо-доступа.</span>
-          </li>
-          <li>
-            <b>«Подобрать»</b>
-            <span class="muted">Задание в очереди PostgreSQL, затем карточки идей (LLM или запасные).</span>
-          </li>
-          <li>
-            <b>Сохранить и подтвердить</b>
-            <span class="muted">После обновления страницы выбор на месте (US-D16 should, US-D19 must).</span>
-          </li>
-          <li>
-            <b>Приватность</b>
-            <span class="muted">Под Ильёй сохранения Маши недоступны (404).</span>
-          </li>
-        </ol>
-        <p class="note">Дополнительно сверх Must: сохранения идей (US-D16) и поиск/дружба (#54).</p>
+        <h2>Два набора данных</h2>
+        <table>
+          <thead><tr><th>Прогон</th><th>Даритель</th><th>Получатель</th><th>Повод</th><th>Бюджет</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>masha</td><td>ilya</td><td>День рождения</td><td>1 000–3 000 ₽</td></tr>
+            <tr><td>2</td><td>ilya</td><td>katya</td><td>Новый год</td><td>до 1 000 ₽</td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="margin-top:10px">Отношение «Друг», формат «Любой», пожелания пустые.</p>
       </div>
-
+      <div class="card">
+        <h2>Прогон 1 · Маша → Илья</h2>
+        <ol class="steps">
+          <li><b>Вход Маши</b><span class="muted">«Друзья» → «Подарок» у Ильи</span></li>
+          <li><b>Подобрать</b><span class="muted">Карточки 1–3к без запасных идей</span></li>
+          <li><b>Сохранить и подтвердить</b><span class="muted">Запомнить название</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Прогон 2 · Илья → Катя</h2>
+        <ol class="steps">
+          <li><b>Дружба</b><span class="muted">Поиск katya, заявка; Катя принимает</span></li>
+          <li><b>Подобрать</b><span class="muted">Карточки до 1 000 ₽</span></li>
+          <li><b>Сохранить и подтвердить</b><span class="muted">Запомнить название</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Сверка</h2>
+        <ol class="steps">
+          <li><b>Обновить обе страницы</b><span class="muted">Выбор на месте у каждого дарителя</span></li>
+          <li><b>Приватность</b><span class="muted">Получатель не видит выбор · TC-S02-PRIVACY</span></li>
+          <li><b>Should D13/D14</b><span class="muted">Новый подбор — старая сохранённая карточка остаётся</span></li>
+        </ol>
+      </div>
       <div class="card">
         <h2>ADR на критическом пути</h2>
         <table>
-          <thead>
-            <tr><th>ADR</th><th>Риск</th><th>Шаг path</th><th>Эффект</th><th>Код</th></tr>
-          </thead>
+          <thead><tr><th>ADR</th><th>Риск / шаг</th><th>Эффект</th></tr></thead>
           <tbody>
-            <tr>
-              <td>0002</td>
-              <td>Получатель читает выбор</td>
-              <td><code>save-and-choose</code></td>
-              <td>Изоляция пары даритель–получатель</td>
-              <td><code>backend/gifts/</code>, <code>has_gift_relation</code></td>
-            </tr>
-            <tr>
-              <td>0003</td>
-              <td>Долгий LLM рвёт HTTP</td>
-              <td><code>enqueue-pick</code> / <code>worker-generate</code></td>
-              <td><code>202</code> + очередь PostgreSQL</td>
-              <td><code>backend/jobs/</code></td>
-            </tr>
-            <tr>
-              <td>0004</td>
-              <td>Размытые границы стека</td>
-              <td>весь путь</td>
-              <td>Модульный монолит</td>
-              <td><code>compose.runtime.yaml</code></td>
-            </tr>
+            <tr><td>0003</td><td>Долгий LLM · enqueue-pick / worker-generate / poll-result</td><td>202 + очередь PostgreSQL</td></tr>
+            <tr><td>0002</td><td>Чужая сессия · validate-choice / store-choice</td><td>Изоляция пары; получателю 404</td></tr>
           </tbody>
         </table>
-        <p class="muted" style="margin-top:12px">Подробный путь — на странице <a href="architecture.html#path">Схемы</a>.</p>
-      </div>
-
-      <div class="card">
-        <h2>Материалы</h2>
-        <ul class="list-links">
-          <li><a href="map.html">Карта сценариев и план MVP <span>usm.yaml →</span></a></li>
-          <li><a href="results.html">Результаты проверок <span>results.yaml →</span></a></li>
-          <li><a href="architecture.html">C4 · Structurizr · path · deployment <span>схемы →</span></a></li>
-          <li><a href="raw/llm.md" download>Контракт LLM <span>скачать</span></a></li>
-        </ul>
       </div>
     </section>
-  </main>
 
-  <footer class="site-footer">
-    <div class="wrap">Защита прототипа · основной сценарий S-02</div>
-  </footer>
+  </main>
+  <footer class="site-footer"><div class="wrap">Презентик</div></footer>
+
 </body>
 </html>

@@ -5,20 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Схемы — Презентик</title>
   <link rel="stylesheet" href="assets/css/site.css" />
-  <script type="module">
-    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-    mermaid.initialize({
-      startOnLoad: true,
-      theme: "neutral",
-      securityLevel: "loose",
-      flowchart: { curve: "basis", htmlLabels: true },
-    });
-  </script>
 </head>
 <body>
   <header class="site-header">
-    <div class="wrap inner">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Презентик</a>
+    <div class="wrap-wide inner">
+      <a class="brand" href="index.html">Презентик</a>
       <nav class="nav" aria-label="Разделы">
         <a href="index.html">Обзор</a>
         <a href="defense.html">Защита</a>
@@ -29,233 +20,211 @@
       </nav>
     </div>
   </header>
+  <main class="wrap-wide">
 
-  <main class="wrap">
     <section class="hero">
-      <p class="kicker">C4 · Structurizr · path · deployment</p>
-      <h1>Схемы прототипа</h1>
-      <p class="lead">
-        Фактическая сборка <code>docker compose</code>: без Telegram и Redis/ARQ.
-        Очередь — таблица <code>background_jobs</code> в PostgreSQL. Внешняя LLM — GigaChat.
-      </p>
+      <p class="kicker">architecture/</p>
+      <h1>Схемы фактической сборки</h1>
+      <p class="lead">Context и Container по workspace.dsl. Критический путь — S-02 из path.yaml. Deployment — локальный Compose.</p>
       <div class="actions">
-        <a class="btn btn-primary" href="#yaml">Показать path.yaml</a>
-        <a class="btn btn-ghost" href="raw/architecture/workspace.dsl" download>workspace.dsl</a>
-        <a class="btn btn-ghost" href="raw/architecture/path.yaml" target="_blank" rel="noopener">path.yaml</a>
-        <a class="btn btn-ghost" href="raw/architecture/deployment.mmd" download>deployment.mmd</a>
-        <a class="btn btn-ghost" href="raw/c4.md" download>c4.md</a>
-      </div>
-    </section>
-
-    <section class="section" id="yaml">
-      <div class="card">
-        <div class="yaml-head">
-          <h2>Исходник · path.yaml</h2>
-          <a href="raw/architecture/path.yaml" download>скачать</a>
-        </div>
-        <p class="muted">Критический путь S-02 — тот же файл, что в таблице ниже.</p>
-        <pre class="yaml-source" data-yaml-src="raw/architecture/path.yaml"></pre>
+        <a class="btn" href="#context">Context</a>
+        <a class="btn btn-ghost" href="#containers">Container</a>
+        <a class="btn btn-ghost" href="#path">Критический путь</a>
+        <a class="btn btn-ghost" href="#deploy">Deployment</a>
       </div>
     </section>
 
     <section class="section" id="context">
       <div class="card">
-        <h2>Контекст (C4 L1)</h2>
-        <p>Один человек может быть и дарителем, и получателем. Получатель не видит выбор дарителя.</p>
-        <pre class="mermaid">
-flowchart LR
-    rec["Получатель<br/>[Person]<br/>заполняет профиль вкусов"]
-    giv["Даритель<br/>[Person]<br/>смотрит профиль и просит идеи"]
-    sys["Gift Service<br/>[Software System]<br/>хранит предпочтения и выдаёт идеи"]
-    llm["GigaChat<br/>[Software System]<br/>внешняя LLM"]
-    rec -->|"заполняет и обновляет профиль вкусов<br/>[HTTP]"| sys
-    giv -->|"читает профиль друга и запрашивает идеи<br/>[HTTP]"| sys
-    sys -->|"отправляет промпт и получает текст идей<br/>[HTTPS]"| llm
-        </pre>
+        <div class="diag-head">
+          <h2>C4 Context — Презентик</h2>
+          <div class="actions">
+            <a class="btn btn-ghost" href="raw/architecture/workspace.dsl" target="_blank" rel="noopener">Посмотреть исходник</a>
+            <a class="btn btn-ghost" href="raw/architecture/workspace.dsl" download>Скачать файл</a>
+          </div>
+        </div>
+        <div class="c4-stage">
+          <div class="c4-flow">
+            <div class="c4-row">
+              <div class="c4-person"><span>Даритель</span><small>Подбирает и подтверждает подарок</small></div>
+              <div class="c4-person"><span>Получатель</span><small>Публикует профиль вкусов</small></div>
+            </div>
+            <div class="c4-arrows">↓ HTTP · подбор и профиль</div>
+            <div class="c4-system"><strong>Презентик</strong><small>Software System · хранит предпочтения и выдаёт идеи</small></div>
+            <div class="c4-arrows">↓ HTTPS / JSON · промпт и текст идей</div>
+            <div class="c4-ext"><strong>GigaChat</strong><small>Внешняя LLM</small></div>
+          </div>
+        </div>
+        <p class="diag-cap">C4 Context — Презентик. Роли и внешняя LLM локального прототипа.</p>
+        <ul class="legend">
+          <li><i class="lg-person"></i> Person — роль</li>
+          <li><i class="lg-sys"></i> Software System — система</li>
+          <li><i class="lg-ext"></i> Серый блок — внешняя система</li>
+          <li>→ направленное взаимодействие</li>
+        </ul>
       </div>
     </section>
 
     <section class="section" id="containers">
       <div class="card">
-        <h2>Контейнеры (C4 L2)</h2>
-        <p>Web App и API — один процесс <code>app</code>. Worker — отдельный процесс того же образа.</p>
-        <pre class="mermaid">
-flowchart TB
-    rec["Получатель [Person]"]
-    giv["Даритель [Person]"]
-    subgraph presentik["Gift Service «Презентик» [System]"]
-        web["Web App<br/>[Container: React 18 + TS + Vite]<br/>анкета, получатели, карточки идей"]
-        api["API<br/>[Container: FastAPI, Python]<br/>сессии, профиль, постановка подбора"]
-        worker["Worker<br/>[Container: Python, job_worker.py]<br/>забирает задание и зовёт LLM"]
-        db[("Database<br/>[Container: PostgreSQL 17]<br/>профили, очередь, подборки, выбор")]
-    end
-    llm["GigaChat<br/>[Software System]"]
-    rec -->|"заполняет и обновляет профиль вкусов<br/>[HTTP]"| web
-    giv -->|"читает профиль друга и запрашивает идеи<br/>[HTTP]"| web
-    web -->|"JSON профиля и рекомендаций<br/>[HTTP / REST JSON, cookie]"| api
-    api -->|"читает и пишет профили, задания, историю<br/>[SQL / PostgreSQL]"| db
-    worker -->|"забирает задание SKIP LOCKED, пишет результат<br/>[SQL / PostgreSQL]"| db
-    api -->|"подсказки ограничений в анкете<br/>[HTTPS / REST JSON]"| llm
-    worker -->|"промпт профиля и условий, текст идей<br/>[HTTPS / REST JSON]"| llm
-        </pre>
-      </div>
-    </section>
-
-    <section class="section" id="components">
-      <div class="card">
-        <h2>Компоненты API и воркера</h2>
-        <pre class="mermaid">
-flowchart TB
-    web["Web App"]
-    subgraph api["API"]
-        http["main.py<br/>[Component]<br/>роутеры и /health"]
-        accounts["accounts<br/>[Component]<br/>вход, cookie"]
-        profiles["profiles<br/>[Component]<br/>анкета, предпросмотр, публикация"]
-        friendships["friendships<br/>[Component]<br/>поиск, заявки, список друзей"]
-        recs["recommendations<br/>[Component]<br/>доступ к получателю, условия"]
-        gifts["gifts<br/>[Component]<br/>сохранения и выбор"]
-        jobsapi["jobs.queue<br/>[Component]<br/>поставить / прочитать задание"]
-        llm["llm<br/>[Component]<br/>provider / gigachat_client"]
-    end
-    subgraph wrk["Worker"]
-        worker["jobs.worker<br/>[Component]"]
-        gen["recommendations.generation<br/>[Component]<br/>проверка идей и бюджета"]
-    end
-    db[("PostgreSQL")]
-    giga["GigaChat"]
-    web --> http
-    http --> accounts
-    http --> profiles
-    http --> friendships
-    http --> recs
-    http --> gifts
-    recs --> jobsapi
-    profiles -->|"request"| llm
-    http -->|"status"| llm
-    jobsapi --> db
-    accounts --> db
-    profiles --> db
-    friendships --> db
-    recs --> db
-    gifts --> db
-    worker --> gen
-    gen -->|"generate_gift_ideas"| llm
-    worker --> db
-    llm -->|"HTTPS / REST JSON"| giga
-        </pre>
+        <div class="diag-head">
+          <h2>C4 Container — Презентик</h2>
+          <div class="actions">
+            <a class="btn btn-ghost" href="raw/architecture/workspace.dsl" target="_blank" rel="noopener">Посмотреть исходник</a>
+            <a class="btn btn-ghost" href="raw/architecture/workspace.dsl" download>Скачать файл</a>
+          </div>
+        </div>
+        <div class="c4-stage">
+          <div class="c4-flow">
+            <div class="c4-row">
+              <div class="c4-person"><span>Даритель</span></div>
+              <div class="c4-person"><span>Получатель</span></div>
+            </div>
+            <div class="c4-boundary">
+              <p class="c4-bound-title">Презентик</p>
+              <div class="c4-grid cols-2">
+                <div class="c4-box"><strong>Веб-клиент</strong><small>Container: React 18 · Vite</small><em>Анкета, друзья, идеи</em></div>
+                <div class="c4-box"><strong>API</strong><small>Container: FastAPI · Python 3.12</small><em>Сессии, очередь, выбор</em></div>
+                <div class="c4-box"><strong>Воркер подбора</strong><small>Container: job_worker.py</small><em>Забирает задания, зовёт LLM</em></div>
+                <div class="c4-box c4-db"><strong>База данных</strong><small>Container: PostgreSQL 17</small><em>Профили, очередь, подборки</em></div>
+              </div>
+            </div>
+            <div class="c4-ext"><strong>GigaChat</strong><small>Внешняя система · HTTPS / JSON</small></div>
+          </div>
+        </div>
+        <p class="diag-cap">Веб-клиент в браузере; файлы раздаёт сервис app. API и воркер — отдельные процессы. GigaChat снаружи.</p>
+        <ul class="legend">
+          <li><i class="lg-box"></i> Container — приложение</li>
+          <li><i class="lg-db"></i> Цилиндр / БД — хранилище</li>
+          <li><i class="lg-ext"></i> Серый блок — внешняя система</li>
+          <li>Рамка — граница системы</li>
+        </ul>
       </div>
     </section>
 
     <section class="section" id="path">
       <div class="card">
-        <h2>Критический путь S-02</h2>
-        <p>Идентификаторы контейнеров совпадают с <code>workspace.dsl</code>.</p>
-        <table>
-          <thead>
-            <tr><th>Шаг</th><th>Актор</th><th>Действие</th><th>Контейнеры</th><th>Бюджет / ADR</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>login</code></td>
-              <td>Даритель</td>
-              <td>Вход по логину</td>
-              <td>web, api, database</td>
-              <td>без LLM · <code>POST /api/session</code></td>
-            </tr>
-            <tr>
-              <td><code>open-friend</code></td>
-              <td>Даритель</td>
-              <td>Открывает Илью из «Друзья»</td>
-              <td>web, api, database</td>
-              <td>без LLM · дружба или demo_gift_access</td>
-            </tr>
-            <tr>
-              <td><code>enqueue-pick</code></td>
-              <td>Даритель</td>
-              <td>«Подобрать» → 202 queued</td>
-              <td>web, api, database</td>
-              <td>задание 120 с · ADR 0003</td>
-            </tr>
-            <tr>
-              <td><code>worker-generate</code></td>
-              <td>Система</td>
-              <td>Воркер → GigaChat</td>
-              <td>worker, database, gigachat</td>
-              <td>lease 90 с, LLM до 60 с · ADR 0003</td>
-            </tr>
-            <tr>
-              <td><code>show-ideas</code></td>
-              <td>Даритель</td>
-              <td>Опрос статуса, карточки</td>
-              <td>web, api, database</td>
-              <td>опрос ~700 мс / 1,5 с</td>
-            </tr>
-            <tr>
-              <td><code>save-and-choose</code></td>
-              <td>Даритель</td>
-              <td>Сохранения и choice</td>
-              <td>web, api, database</td>
-              <td>без LLM · ADR 0002</td>
-            </tr>
-            <tr>
-              <td><code>privacy-check</code></td>
-              <td>Получатель</td>
-              <td>Читает сохранения Маши</td>
-              <td>web, api, database</td>
-              <td>ожидаемый 404 · ADR 0002</td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="diag-head">
+          <h2>Критический путь</h2>
+          <div class="actions">
+            <a class="btn btn-ghost" href="raw/architecture/path.yaml" target="_blank" rel="noopener">Посмотреть исходник</a>
+            <a class="btn btn-ghost" href="raw/architecture/path.yaml" download>Скачать файл</a>
+          </div>
+        </div>
+        <p class="path-meta"><code>docs/prototype/architecture/path.yaml</code></p>
+        <dl class="path-meta-grid">
+          <div><dt>Сценарий</dt><dd>S-02</dd></div>
+          <div><dt>Схема контейнеров</dt><dd>web · api · worker · database · GigaChat</dd></div>
+        </dl>
+        <p>Даритель открыл локальный стенд. Профиль получателя опубликован, дружба подтверждена, GigaChat настроен. Бюджеты шагов — из контракта LLM и c4.md (задание 120 с, вызов модели до 60 с, первый опрос ~700 мс). Замеры p95 на защите не фиксировались отдельным прогоном.</p>
+
+        <h3 class="path-h">Какой ресурс может ограничить сценарий</h3>
+        <p>Слоты <code>LLM_MAX_CONCURRENT = 2</code> и срок задания 120 с. Воркер держит lease и ждёт ответ GigaChat; при занятых слотах новые подборы ждут. Гипотеза для пика: рост времени до карточек объясняется ожиданием слота или тайм-аутом модели, а не отрисовкой в браузере.</p>
+        <p class="muted">При одновременных «Подобрать» смотрите статус job (<code>queued</code>/<code>running</code>), время до <code>completed</code> и код ошибки <code>provider_timeout</code>.</p>
+
+        <article class="path-interval">
+          <header>
+            <h3>Вход и открытие друга</h3>
+            <p><b>От</b> Даритель открыл /login. <b>До</b> На экране профиль получателя и форма подбора.</p>
+            <p class="path-budget">Шаги: login → create-session → open-friend → read-profile · без LLM</p>
+          </header>
+          <table class="path-steps">
+            <tbody>
+              <tr><td class="ct">web</td><td><b>Отправить логин</b><p class="det">POST /api/session · сеть до API</p></td></tr>
+              <tr><td class="ct">api</td><td><b>Проверить учётные данные</b><p class="det">Создать cookie-сессию</p></td></tr>
+              <tr><td class="ct">database</td><td><b>Сохранить сессию</b><p class="det">PostgreSQL</p></td></tr>
+              <tr><td class="ct">web</td><td><b>Открыть «Подарок»</b><p class="det">GET /api/gift-recipients/{id}</p></td></tr>
+              <tr><td class="ct">api</td><td><b>Проверить дружбу и видимость</b><p class="det">Вернуть профиль и состояние подбора</p></td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="path-interval">
+          <header>
+            <h3>Постановка подбора</h3>
+            <p><b>От</b> Даритель нажал «Подобрать». <b>До</b> Клиент получил HTTP 202 и id задания.</p>
+            <p class="path-budget">Бюджет ответа: сразу 202 · задание живёт 120 с · ADR-0003</p>
+          </header>
+          <table class="path-steps">
+            <tbody>
+              <tr><td class="ct">web</td><td><b>Отправить условия</b><p class="det">POST …/recommendations · повод, бюджет, формат</p></td></tr>
+              <tr><td class="ct">api</td><td><b>enqueue-pick</b><p class="det">Проверить сессию и право на подбор</p></td></tr>
+              <tr><td class="ct">database</td><td><b>store-job</b><p class="det">Запись в background_jobs · одно активное на пару</p></td></tr>
+              <tr><td class="ct">api</td><td><b>acknowledge-job</b><p class="det">HTTP 202 с идентификатором задания</p></td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="path-interval">
+          <header>
+            <h3>Генерация и показ идей</h3>
+            <p><b>От</b> Задание в очереди. <b>До</b> На экране карточки идей.</p>
+            <p class="path-budget">Опрос: первый ~700 мс, далее ~1,5 с · LLM до 60 с · lease 90 с · срок задания 120 с</p>
+          </header>
+          <table class="path-steps">
+            <tbody>
+              <tr><td class="ct">worker</td><td><b>claim-job</b><p class="det">SKIP LOCKED · загрузить профиль получателя</p></td></tr>
+              <tr><td class="ct">worker</td><td><b>worker-generate</b><p class="det">HTTPS к GigaChat · проверка бюджета и формата</p></td></tr>
+              <tr><td class="ct">database</td><td><b>store-result</b><p class="det">Подборка + completed в одной транзакции</p></td></tr>
+              <tr><td class="ct">web</td><td><b>poll-result</b><p class="det">GET …/{id} · в т.ч. после возврата на страницу</p></td></tr>
+              <tr><td class="ct">api</td><td><b>read-result</b><p class="det">Статус и карточки по паре даритель–получатель</p></td></tr>
+              <tr><td class="ct">web</td><td><b>show-ideas</b><p class="det">Отрисовка карточек</p></td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article class="path-interval">
+          <header>
+            <h3>Сохранение, выбор и повторное открытие</h3>
+            <p><b>От</b> Даритель сохранил идею и подтвердил подарок. <b>До</b> После обновления та же карточка в обоих блоках.</p>
+            <p class="path-budget">Без LLM · ADR-0002 · получателю 404</p>
+          </header>
+          <table class="path-steps">
+            <tbody>
+              <tr><td class="ct">web</td><td><b>save-and-choose</b><p class="det">PUT saved-ideas · PUT choice</p></td></tr>
+              <tr><td class="ct">api</td><td><b>validate-choice</b><p class="det">Владелец по сессии · идея из актуальной подборки</p></td></tr>
+              <tr><td class="ct">database</td><td><b>store-choice</b><p class="det">Снимки по паре даритель–получатель</p></td></tr>
+              <tr><td class="ct">web</td><td><b>reopen-choice</b><p class="det">Повторный GET профиля и saved-ideas</p></td></tr>
+            </tbody>
+          </table>
+        </article>
       </div>
     </section>
 
-    <section class="section" id="deployment">
+    <section class="section" id="deploy">
       <div class="card">
-        <h2>Развёртывание Compose</h2>
-        <p>Точка входа: <code>http://localhost:8020</code>. Production без демопосева — <code>compose.production.yaml</code>.</p>
-        <pre class="mermaid">
-flowchart TB
-  subgraph host["Хост разработчика / стенд показа"]
-    browser["Браузер преподавателя"]
-    subgraph compose["Docker Compose"]
-      app["app<br/>Web App + API<br/>образ backend+frontend<br/>127.0.0.1:8020 → 8010"]
-      worker["worker<br/>job_worker.py<br/>тот же образ"]
-      db[("db<br/>PostgreSQL 17<br/>том + 127.0.0.1:15432")]
-      backup["backup<br/>ежедневный pg_dump → ./backups"]
-    end
-  end
-  llm["GigaChat<br/>внешний HTTPS"]
-  browser -->|"HTTP"| app
-  app -->|"SQL"| db
-  worker -->|"SQL SKIP LOCKED"| db
-  backup -->|"дамп"| db
-  app -->|"подсказки анкеты"| llm
-  worker -->|"генерация идей"| llm
-        </pre>
+        <div class="diag-head">
+          <h2>C4 Deployment — локальный стенд</h2>
+          <div class="actions">
+            <a class="btn btn-ghost" href="raw/architecture/deployment.mmd" target="_blank" rel="noopener">Посмотреть исходник</a>
+            <a class="btn btn-ghost" href="raw/architecture/deployment.mmd" download>Скачать файл</a>
+          </div>
+        </div>
+        <div class="c4-stage">
+          <div class="c4-flow c4-flow-wide">
+            <div class="c4-boundary">
+              <p class="c4-bound-title">Хост стенда · Docker Compose</p>
+              <div class="c4-grid cols-4">
+                <div class="c4-box"><strong>app</strong><small>Web + API · :8020 → :8010</small></div>
+                <div class="c4-box"><strong>worker</strong><small>job_worker.py · тот же образ</small></div>
+                <div class="c4-box c4-db"><strong>db</strong><small>PostgreSQL 17 · :15432</small></div>
+                <div class="c4-box"><strong>init / backup</strong><small>миграции · pg_dump</small></div>
+              </div>
+            </div>
+            <div class="c4-ext"><strong>GigaChat</strong><small>внешний HTTPS</small></div>
+          </div>
+        </div>
+        <ul class="legend">
+          <li>Рамка — хост / Compose</li>
+          <li><i class="lg-box"></i> сервис контейнера</li>
+          <li><i class="lg-ext"></i> внешняя система</li>
+        </ul>
       </div>
     </section>
 
-    <section class="section">
-      <div class="card">
-        <h2>Основные маршруты</h2>
-        <table>
-          <thead><tr><th>Кто</th><th>Маршрут</th><th>Действие</th></tr></thead>
-          <tbody>
-            <tr><td>Получатель</td><td><code>POST /api/session</code></td><td>вход</td></tr>
-            <tr><td>Получатель</td><td><code>GET/PUT /api/me/profile</code></td><td>черновик</td></tr>
-            <tr><td>Получатель</td><td><code>POST …/preview</code>, <code>…/complete</code></td><td>предпросмотр и публикация</td></tr>
-            <tr><td>Даритель</td><td><code>GET /api/friends</code>, <code>/api/people</code></td><td>друзья и поиск</td></tr>
-            <tr><td>Даритель</td><td><code>POST …/recommendations</code></td><td>очередь, ответ 202</td></tr>
-            <tr><td>Даритель</td><td><code>PUT …/saved-ideas</code>, <code>…/choice</code></td><td>сохранения и подарок</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="wrap">Схемы из docs/prototype/c4.md и architecture/</div>
-  </footer>
+  <footer class="site-footer"><div class="wrap-wide">Презентик</div></footer>
   <script src="assets/js/yaml-view.js" defer></script>
+
 </body>
 </html>
