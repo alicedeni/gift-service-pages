@@ -8,7 +8,7 @@
 </head>
 <body>
   <header class="site-header">
-    <div class="wrap-wide inner">
+    <div class="wrap inner">
       <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Презентик</a>
       <nav class="nav" aria-label="Разделы">
         <a href="index.html">Обзор</a>
@@ -21,41 +21,123 @@
     </div>
   </header>
 
-  <main class="wrap-wide">
+  <main class="wrap">
     <section class="hero">
-      <p class="kicker">usm.yaml · визуализация</p>
+      <p class="kicker">usm.yaml · схема</p>
       <h1>Карта сценариев</h1>
       <p class="lead">
-        Доска собирается из <code>raw/usm.yaml</code>: колонки S-01 / S-02,
-        карточки stories (Moscow + works) и чипы объёма задач по этапам.
+        User Story Map из <code>usm.yaml</code>: два сценария, stories с Moscow,
+        объём задач по этапам. Milestone <code>P-FINAL</code>.
       </p>
       <div class="actions">
-        <a class="btn btn-primary" href="#board">К доске</a>
-        <a class="btn btn-ghost" href="#yaml">Исходный YAML</a>
-        <a class="btn btn-ghost" href="raw/usm.yaml" target="_blank" rel="noopener">Открыть файл</a>
+        <a class="btn btn-primary" href="#scheme">К схеме</a>
+        <a class="btn btn-ghost" href="#volume">Объём</a>
+        <a class="btn btn-ghost" href="#yaml">YAML</a>
       </div>
     </section>
 
-    <section class="section" id="board">
-      <div id="usm-board" data-src="raw/usm.yaml"></div>
+    <section class="section" id="scheme">
+      <div class="scheme-root">
+        <div class="scheme-hub">Презентик · P-FINAL</div>
+        <div class="scheme-fork" aria-hidden="true"></div>
+        <div class="scheme-cols">
+          <article class="scheme-col">
+            <header>
+              <p class="scheme-id">S-01</p>
+              <h2>Получатель собирает профиль</h2>
+              <p class="muted">заполнить анкету и зафиксировать предпочтения</p>
+            </header>
+            <ul class="scheme-stories">
+              <li class="ok"><span class="sid">US-R04</span><span class="sm">must</span><span>ответы по шагам</span></li>
+              <li class="ok"><span class="sid">US-R05</span><span class="sm">must</span><span>интересы</span></li>
+              <li class="ok"><span class="sid">US-R10</span><span class="sm">must</span><span>нежелательное</span></li>
+              <li class="ok"><span class="sid">US-R09</span><span class="sm">must</span><span>типы подарков</span></li>
+              <li class="ok"><span class="sid">US-R11</span><span class="sm">must</span><span>сводка</span></li>
+              <li class="ghost"><span class="sid">US-R02</span><span class="sm">—</span><span>в сценарии, без карточки</span></li>
+            </ul>
+            <footer>
+              <span class="pill pill-ok">works</span>
+              задачи R01–R08 · кейсы DATE / REQUIRED / PREVIEW
+            </footer>
+          </article>
+
+          <article class="scheme-col">
+            <header>
+              <p class="scheme-id">S-02</p>
+              <h2>Даритель подбирает подарок</h2>
+              <p class="muted">идеи по профилю друга и зафиксированный выбор</p>
+            </header>
+            <ul class="scheme-stories">
+              <li class="ok"><span class="sid">US-D01</span><span class="sm">must</span><span>найти получателя</span></li>
+              <li class="ok"><span class="sid">US-D12</span><span class="sm">must</span><span>несколько идей</span></li>
+              <li class="ok"><span class="sid">US-D14</span><span class="sm">must</span><span>бюджет</span></li>
+              <li class="should"><span class="sid">US-D16</span><span class="sm">should</span><span>сохранить идеи</span></li>
+              <li class="ok"><span class="sid">US-D19</span><span class="sm">must</span><span>итоговый подарок</span></li>
+              <li class="ghost"><span class="sid">D05–D09, D17</span><span class="sm">—</span><span>в сценарии, без карточки</span></li>
+            </ul>
+            <footer>
+              <span class="pill pill-ok">works</span>
+              задачи D01–D15 · кейсы LIMIT / ACCESS / LLM / PRIVACY / RETRY / FRIENDS
+            </footer>
+          </article>
+        </div>
+      </div>
+      <p class="scheme-legend muted">
+        <span class="swatch ok"></span> works ·
+        <span class="swatch should"></span> should ·
+        <span class="swatch ghost"></span> только ссылка в сценарии
+      </p>
+    </section>
+
+    <section class="section" id="volume">
+      <h2 class="section-title">Объём задач</h2>
+      <div class="vol-track">
+        <div class="vol-stage">
+          <h3>P-CP1</h3>
+          <div class="vol-chips">
+            <span class="chip on">D01–D08</span>
+            <span class="chip on">R01–R06</span>
+            <span class="chip on soft">D02 could</span>
+          </div>
+        </div>
+        <div class="vol-arrow" aria-hidden="true">→</div>
+        <div class="vol-stage">
+          <h3>P-FINAL</h3>
+          <div class="vol-chips">
+            <span class="chip on">D10–D15</span>
+            <span class="chip on">R07–R08</span>
+            <span class="chip on">X05</span>
+            <span class="chip off">D09 D16 D17</span>
+            <span class="chip off">R09 R10</span>
+          </div>
+        </div>
+        <div class="vol-arrow" aria-hidden="true">→</div>
+        <div class="vol-stage">
+          <h3>MVP-CP1</h3>
+          <div class="vol-chips">
+            <span class="chip off">D18</span>
+            <span class="chip off">X09</span>
+            <span class="chip off">X10</span>
+          </div>
+          <p class="muted vol-note">19.12.2026 · Telegram Login, без demo_gift_access</p>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="yaml">
-      <div class="card">
-        <div class="yaml-head">
-          <h2>Исходник · usm.yaml</h2>
-          <a href="raw/usm.yaml" download>скачать</a>
-        </div>
+      <details class="card yaml-details">
+        <summary>
+          <span>Исходник · usm.yaml</span>
+          <a href="raw/usm.yaml" download onclick="event.stopPropagation()">скачать</a>
+        </summary>
         <pre class="yaml-source" data-yaml-src="raw/usm.yaml"></pre>
-      </div>
+      </details>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="wrap-wide">Карта из docs/prototype/usm.yaml · визуализация на клиенте</div>
+    <div class="wrap">Карта из docs/prototype/usm.yaml · схема без CDN</div>
   </footer>
-  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
-  <script src="assets/js/usm-board.js" defer></script>
   <script src="assets/js/yaml-view.js" defer></script>
 </body>
 </html>
