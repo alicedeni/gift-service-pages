@@ -1,0 +1,69 @@
+version: 1
+scenario: S-02
+title: Даритель подбирает и выбирает подарок
+source_map: docs/prototype/usm.yaml
+workspace: docs/prototype/architecture/workspace.dsl
+
+# Идентификаторы контейнеров совпадают с workspace.dsl:
+# presentik.web | presentik.api | presentik.worker | presentik.database | gigachat
+
+steps:
+  - id: login
+    actor: Даритель (masha)
+    action: Входит по логину и паролю
+    containers: [presentik.web, presentik.api, presentik.database]
+    protocol: HTTP + cookie
+    budget: без LLM
+    notes: POST /api/session
+
+  - id: open-friend
+    actor: Даритель
+    action: Открывает Илью из «Друзья» или списка получателей
+    containers: [presentik.web, presentik.api, presentik.database]
+    protocol: HTTP REST
+    budget: без LLM
+    notes: GET /api/friends или GET /api/gift-recipients/{id}; доступ — дружба или demo_gift_access
+
+  - id: enqueue-pick
+    actor: Даритель
+    action: Задаёт повод и бюджет, жмёт «Подобрать»
+    containers: [presentik.web, presentik.api, presentik.database]
+    protocol: HTTP REST
+    budget: ответ сразу 202 queued; задание живёт 120 с
+    adr: docs/adr/0003-queued-giver-recommendations.md
+    notes: POST /api/gift-recipients/{id}/recommendations → background_jobs
+
+  - id: worker-generate
+    actor: Система
+    action: Воркер забирает задание и вызывает модель
+    containers: [presentik.worker, presentik.database, gigachat]
+    protocol: SQL + HTTPS REST JSON
+    budget: опрос 2 с, lease 90 с, вызов LLM до 60 с
+    adr: docs/adr/0003-queued-giver-recommendations.md
+    notes: generate_gift_ideas через llm.provider
+
+  - id: show-ideas
+    actor: Даритель
+    action: Видит карточки после опроса статуса
+    containers: [presentik.web, presentik.api, presentik.database]
+    protocol: HTTP REST
+    budget: первый опрос ~700 мс, далее ~1,5 с
+    notes: GET /api/gift-recipients/{id}
+
+  - id: save-and-choose
+    actor: Даритель
+    action: Сохраняет идеи и подтверждает итоговый подарок
+    containers: [presentik.web, presentik.api, presentik.database]
+    protocol: HTTP REST
+    budget: без LLM
+    adr: docs/adr/0002-private-giver-selection.md
+    notes: PUT saved-ideas, PUT choice; получателю 404
+
+  - id: privacy-check
+    actor: Получатель (ilya)
+    action: Пытается прочитать сохранения и выбор Маши
+    containers: [presentik.web, presentik.api, presentik.database]
+    protocol: HTTP REST
+    budget: без LLM
+    adr: docs/adr/0002-private-giver-selection.md
+    notes: ожидаемый отказ 404

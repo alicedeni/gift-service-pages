@@ -1,0 +1,201 @@
+version: 1
+
+cases:
+  - id: TC-S01-DATE
+    scenario: S-01
+    stories: [US-R02, US-R04]
+    title: Неверная дата рождения не пишется
+    conditions: предпросмотр, черновик или публикация
+    data:
+      birthday: ["2000-02-30", "2000-01-01T00:00:00", "9999-01-01"]
+    steps:
+      - action: отправить профиль с датой из списка
+        expect: HTTP 400
+      - action: снова прочитать профиль
+        expect: черновик и публикация как до запроса
+    expected: NFR-VAL-01, данные не испортились
+    boundary: true
+
+  - id: TC-S01-REQUIRED
+    scenario: S-01
+    stories: [US-R09]
+    title: Пустые обязательные ответы не публикуются
+    conditions: нет gift_values или styles, либо одни пробелы
+    data:
+      name: ЧерновикМаши
+    steps:
+      - action: предпросмотр и complete без поля
+        expect: HTTP 400
+    expected: публикация не проходит
+    boundary: true
+
+  - id: TC-S01-PREVIEW
+    scenario: S-01
+    stories: [US-R11]
+    title: Предпросмотр не меняет сохранённое
+    conditions: есть черновик
+    steps:
+      - action: дважды открыть предпросмотр валидного профиля
+        expect: одинаковый JSON, модель не вызывается
+      - action: прочитать профиль
+        expect: draft и profile как до предпросмотра
+    expected: безопасный повтор
+
+  - id: TC-S02-LIMIT
+    scenario: S-02
+    stories: [US-D12]
+    title: Слишком длинные пожелания
+    data:
+      wishes_len: 301
+    steps:
+      - action: POST recommendations с wishes 301 символ
+        expect: HTTP 422, задания нет
+    expected: NFR-VAL-01
+    boundary: true
+
+  - id: TC-S02-ACCESS
+    scenario: S-02
+    stories: [US-D01]
+    title: Посторонний не запускает подбор
+    steps:
+      - action: чужая сессия POST /api/gift-recipients/ilya/recommendations
+        expect: HTTP 404
+    expected: NFR-PRIV-01
+
+  - id: TC-S02-LLM
+    scenario: S-02
+    stories: [US-D12]
+    title: Тайм-аут и кривой ответ LLM
+    conditions: задание в очереди, мок провайдера
+    steps:
+      - action: модель бросает TimeoutError
+        expect: job.error = provider_timeout, старая подборка на месте
+      - action: модель возвращает не JSON
+        expect: job.error = invalid_llm_response, выбор не меняется
+    expected: NFR-LLM-01, NFR-UX-02
+
+  - id: TC-S02-PRIVACY
+    scenario: S-02
+    stories: [US-D16, US-D19]
+    title: Получатель не видит сохранения и выбор
+    steps:
+      - action: даритель сохраняет идею и подтверждает
+      - action: получатель GET saved-ideas и PUT choice
+        expect: HTTP 404
+    expected: NFR-PRIV-01
+
+  - id: TC-S02-RETRY
+    scenario: S-02
+    stories: [US-D12, US-R10]
+    title: Повтор после ошибки сети или 503
+    conditions: живой стенд
+    steps:
+      - action: анкета, на предпросмотре 503, повторить
+        expect: ответы на месте, профиль сохраняется
+      - action: подбор без ключа или с отказом модели
+        expect: запасные идеи или сообщение, условия формы живы
+    expected: NFR-UX-02
+
+  - id: TC-S02-FRIENDS
+    scenario: S-02
+    stories: [US-D01]
+    title: Дружба и поиск открывают полный профиль только после accept
+    conditions: посев masha↔ilya accepted; katya без дружбы с masha
+    steps:
+      - action: masha GET /api/friends
+        expect: ilya в списке, give_path доступен
+      - action: masha GET /api/people?q=katya и просмотр /u/katya
+        expect: краткая карточка без полного профиля, пока нет accept
+      - action: чужая сессия GET saved-ideas Ильи после скрытия профиля Машей
+        expect: отношение дарителя сохраняется, получателю по-прежнему 404
+    expected: NFR-PRIV-01, дружба #54
+
+  - id: TC-S02-PRIVACY-RETEST
+    scenario: S-02
+    stories: [US-D16, US-D19]
+    title: Повтор проверки приватности сохранений
+    kind: retest
+    of: TC-S02-PRIVACY
+    steps:
+      - action: даритель сохраняет идею и подтверждает на той же паре masha→ilya
+      - action: получатель GET saved-ideas и попытка choice
+        expect: HTTP 404 как в исходном прогоне
+    expected: NFR-PRIV-01, совпадение с TC-S02-PRIVACY
+
+runs:
+  - id: RUN-2026-11-27-AUTO
+    cases: [TC-S01-DATE, TC-S01-REQUIRED, TC-S01-PREVIEW, TC-S02-LIMIT, TC-S02-ACCESS, TC-S02-LLM, TC-S02-PRIVACY]
+    date: 2026-11-27
+    build: 1c5df34
+    env: локальная PostgreSQL gift_service_test
+    status: pass
+    who: Codex
+    evidence: python backend/tests/run.py
+    notes: очередь, лимит LLM, отказ, тайм-аут, даты, права, повтор сохранения
+
+  - id: RUN-2026-11-27-UI
+    cases: [TC-S02-RETRY, TC-S02-PRIVACY]
+    date: 2026-11-27
+    build: 1c5df34
+    env: Chrome, docker compose
+    status: pass
+    who: Codex
+    evidence: docs/plans/2026-11-27-prototype-completion.md
+    notes: |
+      503 на предпросмотре, повтор, сохранение профиля.
+      Запасные идеи, две сохранённые, подтверждение.
+      После перезагрузки даритель видит результат, получатель — 404.
+      По ходу поправлены календарь и кнопка сохранения.
+
+  - id: RUN-2026-11-28-AUTO
+    cases: [TC-S01-DATE, TC-S01-REQUIRED, TC-S01-PREVIEW, TC-S02-LIMIT, TC-S02-ACCESS, TC-S02-LLM, TC-S02-PRIVACY]
+    date: 2026-11-28
+    build: MR !11
+    env: локальная PostgreSQL gift_service_test
+    status: pass
+    who: Codex
+    evidence: повтор python backend/tests/run.py после серверной проверки обязательных ответов
+    notes: те же кейсы, что 27 ноября; расхождений нет
+
+  - id: RUN-2026-11-28-UI
+    cases: [TC-S02-RETRY]
+    date: 2026-11-28
+    build: MR !11
+    env: Docker, живой GigaChat, синтетические данные
+    status: pass
+    who: Codex
+    evidence: docs/plans/2026-11-27-prototype-completion.md
+    notes: подсказки анкеты и две подборки от модели; сохранения и выбор после повторного подбора на месте
+
+  - id: RUN-2026-12-03-FRIENDS
+    cases: [TC-S02-FRIENDS, TC-S02-PRIVACY]
+    date: 2026-12-03
+    build: 8585022 + prototype-defense-pack
+    env: PostgreSQL gift_service_test, PGHOST=127.0.0.1 PGPORT=15432
+    status: pass
+    who: Cursor agent
+    evidence: python backend/test_friendship_access.py
+    notes: дружба, поиск и доступ к профилю #54; приватность сохранений
+
+  - id: RUN-2026-12-03-PRIVACY-RETEST
+    cases: [TC-S02-PRIVACY-RETEST]
+    date: 2026-12-03
+    build: 8585022 + prototype-defense-pack
+    env: те же данные masha→ilya; скрипт friendship access + приватные gifts
+    status: pass
+    who: Cursor agent
+    evidence: python backend/test_friendship_access.py; сверка с RUN-2026-11-27-AUTO
+    notes: |
+      Retest приватности: получатель не читает сохранения и choice (404).
+      Исходный прогон — RUN-2026-11-27-AUTO; расхождений по ожиданию нет.
+      kind: retest у TC-S02-PRIVACY-RETEST.
+
+  - id: RUN-CI
+    cases: [TC-S01-DATE, TC-S01-REQUIRED, TC-S01-PREVIEW, TC-S02-LIMIT, TC-S02-ACCESS, TC-S02-LLM, TC-S02-PRIVACY]
+    date: null
+    build: MR !19 / prototype-defense-pack
+    env: GitLab CI, jobs backend-tests
+    status: not_run
+    who: null
+    evidence: https://git.miem.hse.ru/alsaks/gift-service/-/merge_requests/19
+    notes: заполнить после зелёного пайплайна MR !19

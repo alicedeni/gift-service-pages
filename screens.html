@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Скрины — Презентик</title>
+  <link rel="stylesheet" href="assets/css/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Презентик</a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="index.html">Обзор</a>
+        <a href="defense.html">Защита</a>
+        <a href="architecture.html">Схемы</a>
+        <a href="map.html">Карта</a>
+        <a href="results.html">Проверки</a>
+        <a href="screens.html" aria-current="page">Скрины</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">Основной сценарий S-02</p>
+      <h1>Скрины показа</h1>
+      <p class="lead">
+        Локальный <code>docker compose</code>, ветка <code>prototype-defense-pack</code>.
+        Синтетические учётки masha / ilya. Секреты в кадры не попадают.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="defense.html">Сценарий защиты</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card">
+        <h2>1. Вход</h2>
+        <img class="shot" src="assets/screenshots/01-login.png" alt="Экран входа" width="1200" height="auto" loading="lazy" />
+        <p class="shot-cap">01-login.png · форма логина демо-учёток</p>
+      </div>
+
+      <div class="card">
+        <h2>2. Друзья (desktop)</h2>
+        <img class="shot" src="assets/screenshots/02-friends-desktop.png" alt="Список друзей на десктопе" width="1200" height="auto" loading="lazy" />
+        <p class="shot-cap">02-friends-desktop.png · имя слева, «Подарок» компактно справа. На ≤520px кнопка на всю ширину — ожидаемо.</p>
+      </div>
+
+      <div class="card">
+        <h2>3. Профиль получателя</h2>
+        <img class="shot" src="assets/screenshots/03-gift-profile.png" alt="Профиль Ильи на /gifts/ilya" width="1200" height="auto" loading="lazy" />
+        <p class="shot-cap">03-gift-profile.png · /gifts/ilya после дружбы</p>
+      </div>
+
+      <div class="card">
+        <h2>4. Условия / подбор</h2>
+        <img class="shot" src="assets/screenshots/04-gift-picking.png" alt="Форма условий подарка" width="1200" height="auto" loading="lazy" />
+        <p class="shot-cap">04-gift-picking.png · повод и бюджет перед «Подобрать»</p>
+      </div>
+
+      <div class="card">
+        <h2>5. Идеи, сохранения и подтверждение</h2>
+        <img class="shot" src="assets/screenshots/05-gift-ideas.png" alt="Карточки идей и подтверждённый подарок" width="1200" height="auto" loading="lazy" />
+        <p class="shot-cap">05-gift-ideas.png · карточки, сохранения и итоговый выбор дарителя</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">Скрины из docs/prototype/screenshots/</div>
+  </footer>
+</body>
+</html>

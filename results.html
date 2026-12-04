@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Проверки — Презентик</title>
+  <link rel="stylesheet" href="assets/css/site.css" />
+  <style>
+    .pill-warn { background: #f5ebe0; color: #8a5a2b; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Презентик</a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="index.html">Обзор</a>
+        <a href="defense.html">Защита</a>
+        <a href="architecture.html">Схемы</a>
+        <a href="map.html">Карта</a>
+        <a href="results.html" aria-current="page">Проверки</a>
+        <a href="screens.html">Скрины</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">docs/prototype/tests/results.yaml</p>
+      <h1>Результаты проверок</h1>
+      <p class="lead">
+        Кейсы по сценариям S-01 и S-02, прогоны AUTO/UI/FRIENDS и запись RUN-CI
+        для пайплайна MR !19.
+      </p>
+      <div class="actions">
+        <a class="btn btn-ghost" href="raw/tests/results.yaml" download>Скачать results.yaml</a>
+        <a class="btn btn-ghost" href="https://git.miem.hse.ru/alsaks/gift-service/-/merge_requests/19" rel="noopener">MR !19 ↗</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card">
+        <h2>Прогоны</h2>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Дата</th><th>Кейсы</th><th>Статус</th><th>Evidence</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>RUN-2026-11-27-AUTO</td>
+              <td>27.11</td>
+              <td>S01 + S02 core</td>
+              <td><span class="pill pill-ok">pass</span></td>
+              <td><code>python backend/tests/run.py</code></td>
+            </tr>
+            <tr>
+              <td>RUN-2026-11-27-UI</td>
+              <td>27.11</td>
+              <td>RETRY, PRIVACY</td>
+              <td><span class="pill pill-ok">pass</span></td>
+              <td>Chrome + docker compose</td>
+            </tr>
+            <tr>
+              <td>RUN-2026-11-28-AUTO</td>
+              <td>28.11</td>
+              <td>те же, что 27.11</td>
+              <td><span class="pill pill-ok">pass</span></td>
+              <td>MR !11</td>
+            </tr>
+            <tr>
+              <td>RUN-2026-11-28-UI</td>
+              <td>28.11</td>
+              <td>RETRY + живой GigaChat</td>
+              <td><span class="pill pill-ok">pass</span></td>
+              <td>Docker, синтетика</td>
+            </tr>
+            <tr>
+              <td>RUN-2026-12-03-FRIENDS</td>
+              <td>03.12</td>
+              <td>FRIENDS, PRIVACY</td>
+              <td><span class="pill pill-ok">pass</span></td>
+              <td><code>test_friendship_access.py</code></td>
+            </tr>
+            <tr>
+              <td>RUN-2026-12-03-PRIVACY-RETEST</td>
+              <td>03.12</td>
+              <td>PRIVACY-RETEST</td>
+              <td><span class="pill pill-ok">pass</span></td>
+              <td>retest · расхождений нет</td>
+            </tr>
+            <tr>
+              <td>RUN-CI</td>
+              <td>—</td>
+              <td>S01 + S02 core</td>
+              <td><span class="pill pill-warn">not_run</span></td>
+              <td>заполнить после зелёного CI MR !19</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Кейсы S-01</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Название</th><th>Ожидание</th></tr></thead>
+          <tbody>
+            <tr><td>TC-S01-DATE</td><td>Неверная дата рождения не пишется</td><td>HTTP 400 · NFR-VAL-01</td></tr>
+            <tr><td>TC-S01-REQUIRED</td><td>Пустые обязательные ответы не публикуются</td><td>HTTP 400</td></tr>
+            <tr><td>TC-S01-PREVIEW</td><td>Предпросмотр не меняет сохранённое</td><td>безопасный повтор</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Кейсы S-02</h2>
+        <table>
+          <thead><tr><th>ID</th><th>Название</th><th>Ожидание</th></tr></thead>
+          <tbody>
+            <tr><td>TC-S02-LIMIT</td><td>Слишком длинные пожелания</td><td>HTTP 422</td></tr>
+            <tr><td>TC-S02-ACCESS</td><td>Посторонний не запускает подбор</td><td>HTTP 404 · NFR-PRIV-01</td></tr>
+            <tr><td>TC-S02-LLM</td><td>Тайм-аут и кривой ответ LLM</td><td>ошибка job, старая подборка</td></tr>
+            <tr><td>TC-S02-PRIVACY</td><td>Получатель не видит сохранения и выбор</td><td>HTTP 404</td></tr>
+            <tr><td>TC-S02-RETRY</td><td>Повтор после 503 / отказа модели</td><td>NFR-UX-02</td></tr>
+            <tr><td>TC-S02-FRIENDS</td><td>Дружба и поиск · полный профиль после accept</td><td>#54 · NFR-PRIV-01</td></tr>
+            <tr><td>TC-S02-PRIVACY-RETEST</td><td>Повтор приватности</td><td>совпадение с PRIVACY</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">Проверки из docs/prototype/tests/results.yaml</div>
+  </footer>
+</body>
+</html>

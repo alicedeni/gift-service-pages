@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Защита прототипа — Презентик</title>
+  <link rel="stylesheet" href="assets/css/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Презентик</a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="index.html">Обзор</a>
+        <a href="defense.html" aria-current="page">Защита</a>
+        <a href="architecture.html">Схемы</a>
+        <a href="map.html">Карта</a>
+        <a href="results.html">Проверки</a>
+        <a href="screens.html">Скрины</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">docs/prototype/README.md</p>
+      <h1>Сценарий показа S-02</h1>
+      <p class="lead">
+        Даритель (Маша) находит Илью в друзьях, запускает подбор, сохраняет идеи
+        и подтверждает подарок. Получатель не видит выбора дарителя.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="screens.html">Скрины</a>
+        <a class="btn btn-ghost" href="raw/prototype-README.md" download>Скачать README</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card">
+        <h2>Подготовка</h2>
+        <ol class="steps">
+          <li>
+            <b>Поднять стенд</b>
+            <span class="muted"><code>docker compose up --build</code> · http://localhost:8020</span>
+          </li>
+          <li>
+            <b>Проверить процесс</b>
+            <span class="muted"><code>GET /health</code> · при необходимости <code>GET /api/gigachat/status</code></span>
+          </li>
+          <li>
+            <b>Учётки</b>
+            <span class="muted">Маша <code>masha</code> / <code>masha-demo</code>, Илья <code>ilya</code> / <code>ilya-demo</code></span>
+          </li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>Показ</h2>
+        <ol class="steps">
+          <li>
+            <b>Вход Маши</b>
+            <span class="muted">На главной — блок «Друзья» с Ильёй и кнопкой «Подарок» в одной строке на десктопе.</span>
+          </li>
+          <li>
+            <b>Открыть подбор</b>
+            <span class="muted">Профиль Ильи виден после дружбы / демо-доступа.</span>
+          </li>
+          <li>
+            <b>«Подобрать»</b>
+            <span class="muted">Задание в очереди PostgreSQL, затем карточки идей (LLM или запасные).</span>
+          </li>
+          <li>
+            <b>Сохранить и подтвердить</b>
+            <span class="muted">После обновления страницы выбор на месте (US-D16 should, US-D19 must).</span>
+          </li>
+          <li>
+            <b>Приватность</b>
+            <span class="muted">Под Ильёй сохранения Маши недоступны (404).</span>
+          </li>
+        </ol>
+        <p class="note">Дополнительно сверх Must: сохранения идей (US-D16) и поиск/дружба (#54).</p>
+      </div>
+
+      <div class="card">
+        <h2>ADR на критическом пути</h2>
+        <table>
+          <thead>
+            <tr><th>ADR</th><th>Риск</th><th>Шаг path</th><th>Эффект</th><th>Код</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0002</td>
+              <td>Получатель читает выбор</td>
+              <td><code>save-and-choose</code></td>
+              <td>Изоляция пары даритель–получатель</td>
+              <td><code>backend/gifts/</code>, <code>has_gift_relation</code></td>
+            </tr>
+            <tr>
+              <td>0003</td>
+              <td>Долгий LLM рвёт HTTP</td>
+              <td><code>enqueue-pick</code> / <code>worker-generate</code></td>
+              <td><code>202</code> + очередь PostgreSQL</td>
+              <td><code>backend/jobs/</code></td>
+            </tr>
+            <tr>
+              <td>0004</td>
+              <td>Размытые границы стека</td>
+              <td>весь путь</td>
+              <td>Модульный монолит</td>
+              <td><code>compose.runtime.yaml</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="muted" style="margin-top:12px">Подробный путь — на странице <a href="architecture.html#path">Схемы</a>.</p>
+      </div>
+
+      <div class="card">
+        <h2>Материалы</h2>
+        <ul class="list-links">
+          <li><a href="map.html">Карта сценариев и план MVP <span>usm.yaml →</span></a></li>
+          <li><a href="results.html">Результаты проверок <span>results.yaml →</span></a></li>
+          <li><a href="architecture.html">C4 · Structurizr · path · deployment <span>схемы →</span></a></li>
+          <li><a href="raw/llm.md" download>Контракт LLM <span>скачать</span></a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">Защита прототипа · основной сценарий S-02</div>
+  </footer>
+</body>
+</html>

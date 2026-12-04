@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Карта сценариев — Презентик</title>
+  <link rel="stylesheet" href="assets/css/site.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Презентик</a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="index.html">Обзор</a>
+        <a href="defense.html">Защита</a>
+        <a href="architecture.html">Схемы</a>
+        <a href="map.html" aria-current="page">Карта</a>
+        <a href="results.html">Проверки</a>
+        <a href="screens.html">Скрины</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="kicker">usm.yaml · milestone P-FINAL</p>
+      <h1>Карта сценариев</h1>
+      <p class="lead">
+        Источник планирования — <code>docs/plan.md</code>. Карта прототипа:
+        сценарии S-01 / S-02, stories с Moscow и объём задач.
+      </p>
+      <div class="actions">
+        <a class="btn btn-ghost" href="raw/usm.yaml" download>Скачать usm.yaml</a>
+        <a class="btn btn-primary" href="defense.html">Сценарий показа</a>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card">
+        <h2>MVP-CP1 · 19 декабря 2026</h2>
+        <p>Зависит от X08, X09, X10, D18.</p>
+        <ul>
+          <li>PostgreSQL уже в прототипе; убрать демопосев как единственный источник пользователей</li>
+          <li>Telegram Login вместо паролей masha/ilya</li>
+          <li>Дружба уже в прототипе (#54); MVP — уведомления и политика без опоры на demo_gift_access</li>
+        </ul>
+        <p class="note">Проверка: зарегистрированный пользователь находит другого по данным сервиса и видит полный профиль только после подтверждённой дружбы.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>S-01 · Получатель</h2>
+          <p>Собрать и сохранить профиль. Done: на /profile видны ответы, даритель видит их после публикации.</p>
+          <p class="muted">Stories: US-R02, R04, R05, R09–R11 · Cases: TC-S01-DATE, REQUIRED, PREVIEW</p>
+          <p><span class="pill pill-ok">работает</span> · учётка <code>ilya</code> / <code>ilya-demo</code></p>
+        </div>
+        <div class="card">
+          <h2>S-02 · Даритель</h2>
+          <p>Подобрать и выбрать подарок. Done: карточки, сохранения и подтверждение; получателю 404.</p>
+          <p class="muted">Stories: US-D01, D05–D09, D12, D14, D16, D17, D19 · Cases: LIMIT, ACCESS, LLM, PRIVACY, RETRY, FRIENDS</p>
+          <p><span class="pill pill-ok">работает</span> · учётка <code>masha</code> / <code>masha-demo</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card">
+        <h2>Stories прототипа</h2>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Роль</th><th>Цель</th><th>Moscow</th><th>Статус</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>US-R04</td><td>Получатель</td><td>сохранять ответы по шагам</td><td>must</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>US-R05</td><td>Получатель</td><td>указать интересы</td><td>must</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>US-R09</td><td>Получатель</td><td>указать типы подарков</td><td>must</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>US-R10</td><td>Получатель</td><td>указать нежелательное</td><td>must</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>US-R11</td><td>Получатель</td><td>сводка ответов</td><td>must</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>US-D01</td><td>Даритель</td><td>найти получателя</td><td>must</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>US-D12</td><td>Даритель</td><td>получить несколько идей</td><td>must</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>US-D14</td><td>Даритель</td><td>уложиться в бюджет</td><td>must</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>US-D16</td><td>Даритель</td><td>сохранить идеи</td><td>should</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>US-D19</td><td>Даритель</td><td>отметить итоговый подарок</td><td>must</td><td><span class="pill pill-ok">works</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Объём задач (фрагмент)</h2>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Moscow</th><th>Этап</th><th>Статус</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>D01–D08, D10–D15</td><td>must / should</td><td>P-CP1 / P-FINAL</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>R01–R08</td><td>must</td><td>P-CP1 / P-FINAL</td><td><span class="pill pill-ok">works</span></td></tr>
+            <tr><td>X05</td><td>must</td><td>P-FINAL</td><td><span class="pill pill-ok">works</span> · issue 126</td></tr>
+            <tr><td>D09, D16, D17, R09, R10</td><td>should / could</td><td>P-FINAL</td><td><span class="pill pill-soft">MVP</span></td></tr>
+            <tr><td>D18, X09, X10</td><td>must</td><td>MVP-CP1</td><td><span class="pill pill-soft">не в прототипе</span></td></tr>
+          </tbody>
+        </table>
+        <p class="muted" style="margin-top:12px">Полный список — в <a href="raw/usm.yaml">raw/usm.yaml</a>.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">Карта из docs/prototype/usm.yaml</div>
+  </footer>
+</body>
+</html>

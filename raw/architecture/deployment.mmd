@@ -1,0 +1,24 @@
+%% Развёртывание локального прототипа (docker compose из корня репозитория)
+%% Точка входа пользователя: http://localhost:8020
+%% Production без демопосева: compose.production.yaml, см. deploy/production.md
+
+flowchart TB
+  subgraph host["Хост разработчика / стенд показа"]
+    browser["Браузер преподавателя"]
+
+    subgraph compose["Docker Compose"]
+      app["app<br/>Web App + API<br/>образ backend+frontend<br/>127.0.0.1:8020 → 8010"]
+      worker["worker<br/>job_worker.py<br/>тот же образ"]
+      db[("db<br/>PostgreSQL 17<br/>том + 127.0.0.1:15432")]
+      backup["backup<br/>ежедневный pg_dump → ./backups"]
+    end
+  end
+
+  llm["GigaChat<br/>внешний HTTPS"]
+
+  browser -->|"HTTP"| app
+  app -->|"SQL"| db
+  worker -->|"SQL SKIP LOCKED"| db
+  backup -->|"дамп"| db
+  app -->|"подсказки анкеты"| llm
+  worker -->|"генерация идей"| llm
